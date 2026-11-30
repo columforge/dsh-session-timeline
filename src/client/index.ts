@@ -339,13 +339,14 @@ type Ctx = {
 
 export const inject = ['slots', 'sidebarRightTabs', 'uiWorkspace', 'locale']
 
-const DIM = 'var(--dsw-alias-text-secondary, rgba(128,128,128,0.85))'
-const ACCENT = 'var(--dsw-alias-accent-primary, #3b82f6)'   // handoff link (solid bent)
+// Colors come from the DSH theme tokens (ui-theme design-platform.css, defined on <body>); the fallbacks apply only when a token is missing.
+const DIM = 'var(--dsw-alias-label-tertiary, rgba(128,128,128,0.85))'
+const ACCENT = 'var(--dsw-alias-state-business-primary, #3b82f6)'   // handoff link (solid bent)
 const BRANCH = '#8b5cf6'                                     // branch (solid bent)
 const MANUAL = 'rgba(217,119,6,0.95)'                        // manual link (dashed bent)
 const FIRST_NUDGE = '#8b5cf6'                                // first-window handoff accent (purple)
 const LAST_NUDGE = '#e0a11a'                                 // last-window handoff accent (gold)
-const AXIS = 'var(--dsw-alias-text-primary, rgba(200,200,200,0.9))'
+const AXIS = 'var(--dsw-alias-label-caption, rgba(200,200,200,0.9))'
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 
 function pad(n: number): string { return n < 10 ? '0' + String(n) : String(n) }
@@ -947,7 +948,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
     const nudgeFirst = n.handoffFirst && (deg?.in ?? 0) === 0
     /* Gold frame (awaiting successor) = any handoff skill invocation and no successor edge. */
     const nudgeLast = n.handoffUsed && (deg?.out ?? 0) === 0
-    let border = 'var(--dsw-alias-border-primary, rgba(128,128,128,0.35))'
+    let border = 'var(--dsw-alias-border-l4, rgba(128,128,128,0.35))'
     let shadow = 'none'
     if (nudgeFirst) border = FIRST_NUDGE
     else if (nudgeLast) border = LAST_NUDGE
@@ -980,7 +981,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
         cursor: 'grab',
         userSelect: 'none',
         WebkitUserSelect: 'none',
-        background: 'var(--dsw-alias-surface-raised, rgba(128,128,128,0.06))',
+        background: 'var(--dsw-alias-card-fill, rgba(128,128,128,0.06))',
         touchAction: 'none',
       },
       onPointerDown: (ev: React.PointerEvent): void => {
@@ -1238,8 +1239,8 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
         title: t('header.workspaceTitle'),
         style: {
           fontSize: 12, maxWidth: 150, padding: '2px 4px', borderRadius: 6,
-          border: '1px solid var(--dsw-alias-border-primary, rgba(128,128,128,0.35))',
-          background: 'var(--dsw-alias-surface-raised, transparent)', color: 'inherit',
+          border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.35))',
+          background: 'var(--dsw-alias-bg-layer-2, transparent)', color: 'inherit',
         },
         onChange: (ev: React.ChangeEvent<HTMLSelectElement>): void => {
           setSelected(null)
@@ -1260,8 +1261,8 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
         title: t('header.orderTitle'),
         style: {
           fontSize: 12, padding: '2px 4px', borderRadius: 6,
-          border: '1px solid var(--dsw-alias-border-primary, rgba(128,128,128,0.35))',
-          background: 'var(--dsw-alias-surface-raised, transparent)', color: 'inherit',
+          border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.35))',
+          background: 'var(--dsw-alias-bg-layer-2, transparent)', color: 'inherit',
         },
         onChange: (ev: React.ChangeEvent<HTMLSelectElement>): void => {
           setSelected(null)
@@ -1276,8 +1277,8 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
         title: t('header.sortTitle'),
         style: {
           fontSize: 12, padding: '2px 4px', borderRadius: 6,
-          border: '1px solid var(--dsw-alias-border-primary, rgba(128,128,128,0.35))',
-          background: 'var(--dsw-alias-surface-raised, transparent)', color: 'inherit',
+          border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.35))',
+          background: 'var(--dsw-alias-bg-layer-2, transparent)', color: 'inherit',
         },
         onChange: (ev: React.ChangeEvent<HTMLSelectElement>): void => {
           setSelected(null)
@@ -1292,8 +1293,8 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
         title: t('header.archiveTitle'),
         style: {
           fontSize: 12, padding: '2px 4px', borderRadius: 6,
-          border: '1px solid var(--dsw-alias-border-primary, rgba(128,128,128,0.35))',
-          background: 'var(--dsw-alias-surface-raised, transparent)', color: 'inherit',
+          border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.35))',
+          background: 'var(--dsw-alias-bg-layer-2, transparent)', color: 'inherit',
         },
         onChange: (ev: React.ChangeEvent<HTMLSelectElement>): void => {
           setSelected(null)
@@ -1315,8 +1316,10 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
           style: {
             position: 'absolute', top: '100%', left: 0, zIndex: 80,
             minWidth: 230, maxHeight: 280, overflowY: 'auto',
-            background: 'var(--dsw-alias-surface-overlay, var(--dsw-alias-surface-primary, #1a1c20))',
-            border: '1px solid var(--dsw-alias-border-primary, rgba(128,128,128,0.35))',
+            /* Raised surface of the current DSH theme (dark-mode aware); the fallback keeps the popup light like
+             * the panel itself (an older fallback here was near-black with inherited dark text). */
+            background: 'var(--dsw-alias-bg-layer-3, #ffffff)',
+            border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.35))',
             borderRadius: 8, padding: '6px 8px', boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
           },
         },
@@ -1348,7 +1351,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
             })
           })(),
           h('div', {
-            style: { display: 'flex', gap: 4, borderTop: '1px solid var(--dsw-alias-border-primary, rgba(128,128,128,0.25))', paddingTop: 6, marginTop: 4 },
+            style: { display: 'flex', gap: 4, borderTop: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.25))', paddingTop: 6, marginTop: 4 },
           },
             h(P.Button, { variant: 'ghost', size: 'sm', onClick: (): void => setLanesHidden(new Set()) }, t('header.laneAll')),
             h(P.Button, {
@@ -1388,8 +1391,10 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
           display: 'flex', alignItems: 'center', gap: 2,
           padding: '2px 6px', borderRadius: 6,
           boxShadow: '0 1px 4px rgba(0,0,0,0.35)',
-          background: 'var(--dsw-alias-surface-overlay, var(--dsw-alias-surface-primary, #1a1c20))',
-          border: '1px solid var(--dsw-alias-border-primary, rgba(128,128,128,0.3))',
+          /* Tooltip pair of the current DSH theme (dark-mode aware); the fallbacks keep the pill dark with light
+           * text (a missing surface token used to yield a dark pill that inherited light-theme text color). */
+          background: 'var(--dsw-alias-tooltip-bg, #1a1c20)', color: 'var(--dsw-alias-tooltip-label, #e6e8ec)',
+          border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.3))',
           fontSize: 11.5, fontFamily: MONO, userSelect: 'none',
         },
       },
@@ -1416,7 +1421,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
         style: {
           overflowX: 'auto', overflowY: 'auto',
           height: TIMELINE_MAX_H,
-          border: '1px solid var(--dsw-alias-border-primary, rgba(128,128,128,0.25))',
+          border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.25))',
           borderRadius: 8,
           cursor: panning ? 'grabbing' : 'grab',
         },
@@ -1466,7 +1471,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
             legendLine(MANUAL, true, t('legend.line.manual')),
             legendFrame(FIRST_NUDGE, t('legend.frame.awaitParent')),
             legendFrame(LAST_NUDGE, t('legend.frame.awaitChild')),
-            legendFrame('var(--dsw-alias-border-primary, rgba(128,128,128,0.35))', t('legend.frame.archived'), true),
+            legendFrame('var(--dsw-alias-border-l4, rgba(128,128,128,0.35))', t('legend.frame.archived'), true),
             legendTag(t('legend.tag.handoff')))
       ) : h('div', {
           title: t('detail.hint'),
@@ -1482,7 +1487,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
           },
           style: {
             flex: '1 1 auto', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6,
-            border: '1px solid var(--dsw-alias-border-primary, rgba(128,128,128,0.25))',
+            border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.25))',
             borderRadius: 8, padding: '8px 10px', minHeight: 0,
           },
         },
@@ -1595,7 +1600,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                       borderRadius: 3,
                       cursor: 'pointer',
                       boxSizing: 'border-box',
-                      background: active ? ACCENT : isHandoff ? LAST_NUDGE : 'var(--dsw-alias-surface-raised, rgba(128,128,128,0.28))',
+                      background: active ? ACCENT : isHandoff ? LAST_NUDGE : 'var(--dsw-alias-state-idle-primary, rgba(128,128,128,0.28))',
                       border: isHandoff ? '1px solid ' + LAST_NUDGE : '1px solid transparent',
                       opacity: active ? 1 : isHandoff ? 0.8 : 0.7,
                     },
@@ -1625,7 +1630,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
               maxHeight: 180, overflowY: 'auto', fontSize: 12, lineHeight: 1.45,
               whiteSpace: 'pre-wrap', wordBreak: 'break-word',
               padding: '6px 8px', borderRadius: 6,
-              background: 'var(--dsw-alias-surface-raised, rgba(128,128,128,0.06))',
+              background: 'var(--dsw-alias-interactive-bg-hover, rgba(128,128,128,0.06))',
             },
           },
             turnsData === null
