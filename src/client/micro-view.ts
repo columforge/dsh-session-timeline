@@ -19,6 +19,7 @@ import {
   API_BASE,
   AXIS,
   BRANCH,
+  ClockIcon,
   type Ctx,
   DIM,
   FETCH_TIMEOUT_MS,
@@ -419,25 +420,37 @@ export function MicroView(props: MicroViewProps): ReactNode {
               borderRadius: 7,
               cursor: 'pointer',
               userSelect: 'none',
-              opacity: isDraggingSource ? 0.35 : 1,
+              opacity: isDraggingSource ? 0.35 : (n.archived === true ? 0.82 : 1),
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
               background: isSel
                 ? 'var(--dsw-alias-interactive-bg-hover, rgba(59,130,246,0.10))'
                 : 'var(--st-surface-elevated)',
-              border: (isSel || isBridged ? '2px ' : '1px ') + (n.archived === true ? 'dashed ' : 'solid ') + border,
+              border: (isSel || isBridged ? '2px ' : n.archived === true ? '1.5px ' : '1px ')
+                + (n.archived === true ? 'dashed ' : 'solid ')
+                + (n.archived === true && !isSel && !isBridged ? 'var(--dsw-alias-border-l1, rgba(148,163,184,0.55))' : border),
             },
           },
             h('div', {
               style: {
-                fontSize: 11.5,
-                fontWeight: isSel || isCurrent ? 600 : 500,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 4,
+                minWidth: 0,
               },
-            }, (isCurrent ? '● ' : '') + (n.title ?? t('node.untitled'))),
+            },
+              n.scheduled === true ? ClockIcon({ title: t('node.scheduled') }) : null,
+              h('span', {
+                style: {
+                  fontSize: 11.5,
+                  fontWeight: isSel || isCurrent ? 600 : 500,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                },
+              }, (isCurrent ? '● ' : '') + (n.title ?? t('node.untitled'))),
+            ),
             h('div', {
               style: {
                 display: 'flex',
@@ -474,7 +487,8 @@ export function MicroView(props: MicroViewProps): ReactNode {
         padding: '8px 10px',
       },
     },
-      h('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
+        sel.scheduled === true ? ClockIcon({ title: t('node.scheduled') }) : null,
         h('div', {
           style: {
             fontSize: 13, fontWeight: 600, flex: 1, minWidth: 0,

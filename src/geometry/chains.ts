@@ -35,6 +35,8 @@ export interface DayBucket {
   chainCount: number
   /** Normalized intensity in 0..1 (0 when count === 0). */
   intensity: number
+  /** Per-workspace session counts for this day (sorted by bucket for stable stacked coloring). */
+  buckets: { bucket: string; count: number }[]
 }
 
 export interface ChainFeed<T extends ChainNode = ChainNode> {
@@ -191,13 +193,14 @@ interface DayAcc {
   startMs: number
   count: number
   chains: Set<string>
+  bucketCounts: Map<string, number>
 }
 
 function touchDayEntry(byDay: Map<string, DayAcc>, ms: number): DayAcc {
   const key = dayKeyOf(ms)
   let entry = byDay.get(key)
   if (entry === undefined) {
-    entry = { startMs: dayStartMs(ms), count: 0, chains: new Set() }
+    entry = { startMs: dayStartMs(ms), count: 0, chains: new Set(), bucketCounts: new Map() }
     byDay.set(key, entry)
   }
   return entry
@@ -213,10 +216,17 @@ function accumulateDays<T extends ChainNode>(
   for (const n of nodes) {
     const entry = touchDayEntry(byDay, nodeTime(n, sortBy))
     entry.count += 1
+    entry.bucketCounts.set(n.bucket, (entry.bucketCounts.get(n.bucket) ?? 0) + 1)
     const cid = chainOfNode.get(n.id)
     if (cid !== undefined && chainById.get(cid)?.isChain === true) entry.chains.add(cid)
   }
   return [...byDay.entries()].sort((a, b) => a[1].startMs - b[1].startMs)
+}
+
+function sortedDayBuckets(counts: Map<string, number>): { bucket: string; count: number }[] {
+  return [...counts.entries()]
+    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    .map(([bucket, count]) => ({ bucket, count }))
 }
 
 function maxDayCount(entries: readonly [string, DayAcc][]): number {
@@ -240,6 +250,7 @@ export function buildDayHeatmap<T extends ChainNode>(
     count: v.count,
     chainCount: v.chains.size,
     intensity: maxCount > 0 ? v.count / maxCount : 0,
+    buckets: sortedDayBuckets(v.bucketCounts),
   }))
 }
 

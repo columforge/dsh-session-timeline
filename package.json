@@ -1,6 +1,6 @@
 {
   "name": "@columforge/session-timeline",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "会话时间线（右栏页签）：宏观混合信息流与每日热力图时间轴 ⇄ 微观分层 DAG 子图、轮次⇄后继双向桥接与对话定位",
   "type": "module",
   "repository": {

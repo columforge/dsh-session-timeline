@@ -50,8 +50,9 @@ Once a workspace accumulates sessions, a flat sidebar list cannot answer questio
 | Handoff pending hints | Purple frame = called the handoff skill with no predecessor (awaiting parent); gold frame = invoked handoff with no successor (awaiting child) |
 | Turn-to-successor bridge | Hover or click a turn button to highlight linked successors and edges in the DAG; click an outgoing edge to focus its triggering turn (exact for forks & 1:1 handoffs, set highlight for ambiguous pairs) |
 | Detail pane & Locate | Collapsible `MarkdownText` dialog reader with live `turnOutline` updates; **Locate** switches to the session and pages history via official `loadThrough` to the selected turn |
-| Workspace switch & filter | Switch to a specific workspace or **All workspaces** (3px deterministic workspace color bars + filter popover); tab title shares the `/list` snapshot cache to avoid duplicate polling |
-| Archived sessions | Header switch between **Show all sessions** (default; dashed border on archived items) and **Hide archived sessions**, read from the workspace registry's archive set |
+| Workspace switch & filter | Switch to a specific workspace or **All workspaces** (each workspace gets a unique non-colliding color shared across the 3px accent bar, filter dots, and stacked heatmap bars); tab title shares the `/list` snapshot cache |
+| Archived & scheduled marks | Archived sessions (including all-archived chains and DAG nodes) render with crisp dashed frames; scheduled task sessions display DSH's native outline clock icon before the title |
+| Gravity Pool (toy) | Rainbow header button melts visible session bars into 2D shaded spheres that tumble under gravity; multi-session chains shatter and fuse inside translucent glass orbs at the bottom; click again to rewind cleanly into place |
 | Keyboard & accessibility | Panel-scoped `↑`/`↓`, `Enter` to drill in, `Esc` to return with exact scroll & focus restoration; WCAG 2.1 contrast tokens and reduced-motion/transparency compliance |
 | UI language | Follows DSH's configured language live (中文 / English / 日本語 / Español / Français / Deutsch / Русский / Português) |
 
@@ -216,7 +217,7 @@ The build borrows `tsc`/`tsdown` from a DSH source checkout: `export DSH_CHECKOU
 | `src/geometry/subgraph.ts` | pure: compact layered DAG layout, Bezier paths, ±3-hop focus windowing, and turn-to-successor bridge |
 | `src/geometry/virtual.ts` | pure: variable-height virtual scroll slicing, date offset lookup, and workspace accents |
 | `src/geometry/tokens.ts` · `src/geometry/lineage.ts` | pure: WCAG 2.1 light/dark semantic tokens and merged-lineage degree/branch semantics |
-| `src/client/index.ts` · `src/client/micro-view.ts` · `src/client/drag-link.ts` | UI: Macro Feed, daily heatmap scrubber, Micro Subgraph DAG, drag-to-link overlay, and dialog reader |
+| `src/client/index.ts` · `src/client/micro-view.ts` · `src/client/drag-link.ts` · `src/client/gravity-pool.ts` | UI: Macro Feed, daily heatmap scrubber, Micro Subgraph DAG, drag-to-link overlay, Gravity Pool toy, and dialog reader |
 | `src/client/shared.ts` · `src/client/styles.ts` · `src/client/locales.ts` | UI foundations: shared helpers, scoped styles, and 8-language dictionaries |
 | `test/*.test.mjs` | unit tests (`node:test`, importing the built `lib/`) |
 

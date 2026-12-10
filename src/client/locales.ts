@@ -164,6 +164,9 @@ export const zh = {
   'heatmap.dayTitle': '{date} · {count} 会话',
   'drag.dropToLink': '松开建立衔接',
   'drag.pickNode': '拖到目标节点松开',
+  'node.scheduled': '定时任务会话',
+  'toy.gravityPool': '引力球池',
+  'toy.gravityPoolRestore': '倒放归位',
 } as const
 
 /** English dictionary. */
@@ -289,6 +292,9 @@ export const en = {
   'heatmap.dayTitle': '{date} · {count} sessions',
   'drag.dropToLink': 'Drop to link',
   'drag.pickNode': 'Drop onto a target session',
+  'node.scheduled': 'Scheduled task session',
+  'toy.gravityPool': 'Gravity Pool',
+  'toy.gravityPoolRestore': 'Rewind',
 }
 
 /** 日本語辞書。 */
@@ -414,6 +420,9 @@ export const ja = {
   'heatmap.dayTitle': '{date} · {count} セッション',
   'drag.dropToLink': 'ドロップして接続',
   'drag.pickNode': '対象のセッション上で離す',
+  'node.scheduled': '定期タスクセッション',
+  'toy.gravityPool': 'グラビティプール',
+  'toy.gravityPoolRestore': '巻き戻し',
 }
 
 /** Diccionario en español. */
@@ -539,6 +548,9 @@ export const es = {
   'heatmap.dayTitle': '{date} · {count} sesiones',
   'drag.dropToLink': 'Soltar para enlazar',
   'drag.pickNode': 'Suelta sobre la sesión destino',
+  'node.scheduled': 'Sesión programada',
+  'toy.gravityPool': 'Piscina Gravitatoria',
+  'toy.gravityPoolRestore': 'Rebobinar',
 }
 
 /** Dictionnaire en français. */
@@ -664,6 +676,9 @@ export const fr = {
   'heatmap.dayTitle': '{date} · {count} sessions',
   'drag.dropToLink': 'Relâcher pour lier',
   'drag.pickNode': 'Déposez sur la session cible',
+  'node.scheduled': 'Session planifiée',
+  'toy.gravityPool': 'Bassin de Gravité',
+  'toy.gravityPoolRestore': 'Rembobiner',
 }
 
 /** Deutsches Wörterbuch. */
@@ -789,6 +804,9 @@ export const de = {
   'heatmap.dayTitle': '{date} · {count} Sitzungen',
   'drag.dropToLink': 'Zum Verknüpfen loslassen',
   'drag.pickNode': 'Auf Zielsitzung ablegen',
+  'node.scheduled': 'Geplante Sitzung',
+  'toy.gravityPool': 'Schwerkraft-Pool',
+  'toy.gravityPoolRestore': 'Zurückspulen',
 }
 
 /* eslint-disable @typescript-eslint/comma-dangle -- 配平由测试守卫，风格从简 */
@@ -915,6 +933,9 @@ export const ru = {
   'heatmap.dayTitle': '{date} · {count} сессий',
   'drag.dropToLink': 'Отпустите для связи',
   'drag.pickNode': 'Перетащите на целевую сессию',
+  'node.scheduled': 'Запланированная сессия',
+  'toy.gravityPool': 'Гравитационный пул',
+  'toy.gravityPoolRestore': 'Перемотать назад',
 }
 
 /** Dicionário em português. */
@@ -1040,6 +1061,9 @@ export const pt = {
   'heatmap.dayTitle': '{date} · {count} sessões',
   'drag.dropToLink': 'Solte para vincular',
   'drag.pickNode': 'Solte sobre a sessão de destino',
+  'node.scheduled': 'Sessão agendada',
+  'toy.gravityPool': 'Piscina Gravitacional',
+  'toy.gravityPoolRestore': 'Rebobinar',
 }
 
 /** 语种 → 词典（client 注册用；zh 键位为基准）。 */

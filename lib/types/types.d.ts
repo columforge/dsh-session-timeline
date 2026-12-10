@@ -31,6 +31,8 @@ export interface SessionNode {
     handoffHits: HandoffHit[];
     /** In the workspace registry's archive set (stamped at /list assembly; not part of the parse cache). */
     archived: boolean;
+    /** Associated with a scheduled task in ~/.dsh/storages/schedule.json (stamped at /list assembly). */
+    scheduled?: boolean;
 }
 /** Native edge kind: the child's lineage nature — 'branch' when the child is
  *  a fork (own inherited end-seed marker) or the parent has multiple children;

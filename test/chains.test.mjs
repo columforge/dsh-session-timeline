@@ -58,9 +58,9 @@ test('日热力聚合：按天分桶且强度归一化到 0..1', () => {
   const day1b = new Date(2026, 11, 1, 15, 0).getTime()
   const day2 = new Date(2026, 11, 2, 9, 0).getTime()
   const nodes = [
-    node('n1', day1, day1),
-    node('n2', day1b, day1b),
-    node('n3', day2, day2),
+    node('n1', day1, day1, { bucket: 'b2' }),
+    node('n2', day1b, day1b, { bucket: 'b1' }),
+    node('n3', day2, day2, { bucket: 'b1' }),
   ]
   const feed = buildChainFeed(nodes, [{ from: 'n1', to: 'n2' }], [], 'lastAt', true)
   assert.equal(feed.heatmap.length, 2)
@@ -68,8 +68,10 @@ test('日热力聚合：按天分桶且强度归一化到 0..1', () => {
   assert.equal(feed.heatmap[0].count, 2)
   assert.equal(feed.heatmap[0].chainCount, 1)
   assert.equal(feed.heatmap[0].intensity, 1)
+  assert.deepEqual(feed.heatmap[0].buckets, [{ bucket: 'b1', count: 1 }, { bucket: 'b2', count: 1 }])
   assert.equal(feed.heatmap[1].count, 1)
   assert.equal(feed.heatmap[1].intensity, 0.5)
+  assert.deepEqual(feed.heatmap[1].buckets, [{ bucket: 'b1', count: 1 }])
 })
 
 test('规模性能基准：200 / 1000 / 5000 节点聚类耗时在预算内', () => {

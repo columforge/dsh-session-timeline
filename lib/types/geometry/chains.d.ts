@@ -32,6 +32,11 @@ export interface DayBucket {
     chainCount: number;
     /** Normalized intensity in 0..1 (0 when count === 0). */
     intensity: number;
+    /** Per-workspace session counts for this day (sorted by bucket for stable stacked coloring). */
+    buckets: {
+        bucket: string;
+        count: number;
+    }[];
 }
 export interface ChainFeed<T extends ChainNode = ChainNode> {
     items: ChainGroup<T>[];

@@ -50,8 +50,9 @@
 | handoff 待接提示 | 紫框 = 调用过 handoff skill 且无前驱（待接前驱）；金框 = 出现过 handoff 调用且无后继（待接后继） |
 | 轮次⇄后继双向桥接 | 悬停/点击轮次条高亮子图中对应的后继节点与边，点击出边跳回触发轮次；仅对可确定映射建立精确连线，多对多场景高亮候选集 |
 | 详情区与对话定位 | 折叠式 `MarkdownText` 对话阅读器、实时 `turnOutline` 轮次同步；「定位」切到对应会话并借官方 `loadThrough` 滚动到该轮 |
-| 工作区切换与筛选 | 顶部下拉切换单工作区或「所有工作区」（3px 确定性工作区色条 + 勾选筛选）；页签标题共享 `/list` 缓存，消除重复轮询 |
-| 归档会话显示 | 头部切换「**显示全部会话**（默认，归档条目虚线边框）/ **隐藏归档会话**」，状态只读自工作区注册表归档集 |
+| 工作区切换与筛选 | 顶部下拉切换单工作区或「所有工作区」（每个工作区分配独立无碰撞颜色，左侧 3px 色条、筛选器色点与顶部热力图分段柱条同色联动）；页签标题共享 `/list` 缓存，消除重复轮询 |
+| 归档与定时任务标注 | 归档会话（含全归档血缘链与子图节点）统一以清晰虚线框弱化显示；定时任务会话在标题前标注与 DSH 原生一致的时钟图标 |
+| 引力球池（彩蛋） | 顶部彩虹炫彩按钮一键将可见会话条融化为带体积阴影的 2D 球体并受重力堆积；多会话链解体下落并在底部聚合成半透明玻璃球包裹的多颗彩色小球；再按一次倒放归位 |
 | 键盘与无障碍 | 面板内 `↑`/`↓` 移动、`Enter` 进入子图、`Esc` 返回并恢复精确滚动与焦点；符合 WCAG 2.1 对比度与减动画偏好 |
 | 界面语言 | 跟随 DSH 语言设置（中文 / English / 日本語 / Español / Français / Deutsch / Русский / Português）即时切换 |
 
@@ -216,7 +217,7 @@ npm test         # pretest 自动 build，再跑全部单测
 | `src/geometry/subgraph.ts` | 纯函数：局部 DAG 分层布局、贝塞尔边路径、±3 跳窗口裁剪与轮次⇄后继桥接 |
 | `src/geometry/virtual.ts` | 纯函数：可变高度虚拟滚动切片、日期偏移定位与工作区确定性配色 |
 | `src/geometry/tokens.ts` · `src/geometry/lineage.ts` | 纯函数：WCAG 2.1 明暗语义色板与合并血缘度数/分支语义 |
-| `src/client/index.ts` · `src/client/micro-view.ts` · `src/client/drag-link.ts` | UI：宏观信息流、热力图时间轴、微观子图视图、拖拽手工衔接与对话阅读 |
+| `src/client/index.ts` · `src/client/micro-view.ts` · `src/client/drag-link.ts` · `src/client/gravity-pool.ts` | UI：宏观信息流、热力图时间轴、微观子图视图、拖拽手工衔接、引力球池彩蛋与对话阅读 |
 | `src/client/shared.ts` · `src/client/styles.ts` · `src/client/locales.ts` | UI 基础设施：共享常量/定位工具、作用域样式与 8 语种词典 |
 | `test/*.test.mjs` | 单测（`node:test`，导入 `lib/` 构建产物） |
 

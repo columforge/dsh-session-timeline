@@ -77,6 +77,39 @@ export const PANEL_CSS = `
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
 }
 
+@keyframes st-rainbow-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+[data-st-root] .st-rainbow-btn {
+  position: relative;
+  border: none;
+  border-radius: 999px;
+  padding: 2px 9px;
+  height: 24px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #ffffff;
+  cursor: pointer;
+  background: linear-gradient(120deg, #ff3b7f, #ff9900, #ffd400, #22c55e, #06b6d4, #6366f1, #ec4899);
+  background-size: 260% 260%;
+  animation: st-rainbow-shift 4.2s ease infinite;
+  box-shadow: 0 1px 6px rgba(139, 92, 246, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+[data-st-root] .st-rainbow-btn:hover {
+  transform: translateY(-1px) scale(1.03);
+  box-shadow: 0 3px 12px rgba(236, 72, 153, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+}
+
+[data-st-root] .st-rainbow-btn[data-active="true"] {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7), 0 3px 14px rgba(99, 102, 241, 0.6);
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-st-root],
   [data-st-root] * {

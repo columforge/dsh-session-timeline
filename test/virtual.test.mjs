@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bucketAccent, computeVirtualSlice, offsetOfIndex } from '../lib/geometry/virtual.js'
+import { bucketAccent, buildBucketColorMap, computeVirtualSlice, offsetOfIndex } from '../lib/geometry/virtual.js'
 
 test('computeVirtualSlice：空列表返回零切片', () => {
   assert.deepStrictEqual(computeVirtualSlice([], 0, 400), {
@@ -53,6 +53,16 @@ test('bucketAccent：确定性映射且覆盖全部颜色', () => {
     seen.add(c1)
   }
   assert.equal(seen.size, 6)
+})
+
+test('buildBucketColorMap：为每个工作区分配互不冲突的唯一颜色（含超出基础色板）', () => {
+  const names = Array.from({ length: 18 }, (_, i) => 'ws-' + String(i).padStart(2, '0'))
+  const map1 = buildBucketColorMap([...names, 'ws-00'])
+  const map2 = buildBucketColorMap([...names].reverse())
+  assert.equal(map1.size, 18)
+  const colors = new Set(map1.values())
+  assert.equal(colors.size, 18)
+  for (const name of names) assert.equal(map1.get(name), map2.get(name))
 })
 
 test('offsetOfIndex：计算指定下标前的累计高度并夹紧边界', () => {

@@ -17,8 +17,9 @@
 import { buildChainFeed, dayKeyOf, type ChainGroup } from '../geometry/chains.js'
 import { displayKind, lineageDegrees } from '../geometry/lineage.js'
 import { computeSubgraphLayout } from '../geometry/subgraph.js'
-import { bucketAccent, computeVirtualSlice, offsetOfIndex } from '../geometry/virtual.js'
+import { bucketAccent, buildBucketColorMap, computeVirtualSlice, offsetOfIndex } from '../geometry/virtual.js'
 import { DragOverlay, useDragLink } from './drag-link.js'
+import { GravityPoolOverlay, type GravityOriginItem } from './gravity-pool.js'
 import { NS, dictionaries, zh, type Translate } from './locales.js'
 import { MicroView } from './micro-view.js'
 import {
@@ -26,6 +27,7 @@ import {
   API_BASE,
   BRANCH,
   bucketTail,
+  ClockIcon,
   type Ctx,
   DIM,
   errorText,
@@ -59,6 +61,11 @@ const TAB_KIND = 'session-timeline'
 
 const CHAIN_ROW_H = 86
 const SINGLE_ROW_H = 44
+const ARCHIVED_BORDER = 'var(--dsw-alias-border-l1, rgba(148, 163, 184, 0.55))'
+const BALL_PALETTE = [
+  '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4',
+  '#ef4444', '#84cc16', '#f97316', '#14b8a6', '#a855f7', '#eab308',
+] as const
 
 function interpolate(template: string, params?: Record<string, unknown>): string {
   if (params === undefined) return template
@@ -309,6 +316,12 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
   const [scrollTop, setScrollTop] = useState(0)
   const [viewportH, setViewportH] = useState(420)
   const [hoverDay, setHoverDay] = useState<string | null>(null)
+  const [poolState, setPoolState] = useState<{
+    items: GravityOriginItem[]
+    width: number
+    height: number
+    rewinding: boolean
+  } | null>(null)
 
   useEffect(() => {
     void fetchWorkspaces().then((ws) => { if (ws !== null) setWorkspaces(ws) })
@@ -343,6 +356,23 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
     const all = snap?.sessions ?? []
     return all.filter((n) => !(archiveMode === 'hide' && n.archived === true) && !(isGlobal && laneV.hidden.has(n.bucket)))
   }, [snap, archiveMode, isGlobal, laneV])
+
+  const bucketColorMap = useMemo(() => {
+    const allBuckets = [
+      ...(workspaces ?? []).map((w) => w.bucket),
+      ...(snap?.sessions ?? []).map((n) => n.bucket),
+    ]
+    return buildBucketColorMap(allBuckets)
+  }, [workspaces, snap?.sessions])
+
+  const colorOfBucket = useCallback(
+    (bucket: string): string => bucketColorMap.get(bucket) ?? bucketAccent(bucket),
+    [bucketColorMap],
+  )
+
+  useEffect(() => {
+    setPoolState(null)
+  }, [workspace, activeChainId])
 
   const feed = useMemo(
     () => buildChainFeed(visibleNodes, edges, manualLinks, sortBy, newestFirst),
@@ -429,9 +459,66 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
   }, [workspace, sessionId, t, refresh])
 
   const dragLink = useDragLink({
-    disabled: busy,
+    disabled: busy || poolState !== null,
     onLink: (from, to) => { void act('link', from, to) },
   })
+
+  const toggleGravityPool = useCallback((): void => {
+    if (poolState !== null) {
+      if (!poolState.rewinding) setPoolState({ ...poolState, rewinding: true })
+      return
+    }
+    const vp = feedViewportRef.current
+    if (vp === null) return
+    const vpRect = vp.getBoundingClientRect()
+    if (vpRect.width < 20 || vpRect.height < 20) return
+    const els = Array.from(vp.querySelectorAll('[data-feed-id]')) as HTMLElement[]
+    const originItems: GravityOriginItem[] = []
+    for (const el of els) {
+      const fid = el.dataset.feedId
+      const group = fid !== undefined ? feed.chainById.get(fid) : undefined
+      if (group === undefined) continue
+      const r = el.getBoundingClientRect()
+      if (r.bottom < vpRect.top || r.top > vpRect.bottom) continue
+      const x = r.left - vpRect.left
+      const y = r.top - vpRect.top
+      if (group.isChain) {
+        const baseIdx = originItems.length
+        group.nodes.forEach((node, idx) => {
+          originItems.push({
+            id: node.id,
+            chainId: group.id,
+            memberIndex: idx,
+            memberTotal: group.nodes.length,
+            title: node.title ?? t('node.untitled'),
+            color: BALL_PALETTE[(baseIdx + idx) % BALL_PALETTE.length]!,
+            archived: node.archived === true,
+            x,
+            y,
+            w: r.width,
+            h: r.height,
+          })
+        })
+      } else {
+        const n = group.head
+        originItems.push({
+          id: n.id,
+          chainId: null,
+          memberIndex: 0,
+          memberTotal: 1,
+          title: n.title ?? t('node.untitled'),
+          color: isGlobal ? colorOfBucket(n.bucket) : BALL_PALETTE[originItems.length % BALL_PALETTE.length]!,
+          archived: n.archived === true,
+          x,
+          y,
+          w: r.width,
+          h: r.height,
+        })
+      }
+    }
+    if (originItems.length === 0) return
+    setPoolState({ items: originItems, width: vpRect.width, height: vpRect.height, rewinding: false })
+  }, [poolState, feed.chainById, isGlobal, colorOfBucket, t])
 
   /* Panel-scoped keyboard navigation (never hijacks global window shortcuts) */
   const onPanelKeyDown = (ev: React.KeyboardEvent<HTMLDivElement>): void => {
@@ -579,6 +666,15 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
               checked: !laneV.hidden.has(w.bucket),
               onChange: (): void => toggleLaneHidden(w.bucket),
             }),
+            h('span', {
+              style: {
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                flex: '0 0 auto',
+                background: colorOfBucket(w.bucket),
+              },
+            }),
             h('span', null, bucketTail(w.bucket, workspaces)),
             h('span', { style: { color: DIM, fontFamily: MONO, marginLeft: 'auto' } }, String(w.sessions)),
           )),
@@ -601,11 +697,21 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
         ? h('span', { style: { color: DIM, fontSize: 11.5 } }, t('stats.building', { done: snap.build?.done ?? 0, total: snap.build?.total ?? 0 }))
         : null,
       msg !== null ? h('span', { style: { color: MANUAL, fontSize: 11.5 } }, msg) : null,
-      h('span', { style: { marginLeft: 'auto' } },
+      h('span', { style: { marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 } },
+        activeGroup === undefined && feed.items.length > 0
+          ? h('button', {
+              type: 'button',
+              className: 'st-rainbow-btn st-hit-target',
+              'data-active': poolState !== null ? 'true' : 'false',
+              title: poolState !== null ? t('toy.gravityPoolRestore') : t('toy.gravityPool'),
+              onClick: toggleGravityPool,
+            }, poolState !== null ? t('toy.gravityPoolRestore') : t('toy.gravityPool'))
+          : null,
         h(P.Button, {
           className: 'st-hit-target',
           variant: 'ghost', size: 'sm', disabled: busy,
           onClick: (): void => {
+            setPoolState(null)
             refresh()
             void fetchWorkspaces().then((ws) => { if (ws !== null) setWorkspaces(ws) })
           },
@@ -666,11 +772,25 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                       border: 'none',
                       padding: 0,
                       borderRadius: 2,
+                      overflow: 'hidden',
+                      display: 'flex',
+                      flexDirection: 'column',
                       cursor: 'pointer',
-                      background: ACCENT,
-                      opacity: hoverDay === b.dateKey ? 1 : 0.25 + b.intensity * 0.7,
+                      background: isGlobal ? 'transparent' : ACCENT,
+                      opacity: hoverDay === b.dateKey ? 1 : (isGlobal ? 0.85 : 0.25 + b.intensity * 0.7),
                     },
-                  })),
+                  },
+                    ...(isGlobal
+                      ? b.buckets.map((seg) => h('span', {
+                          key: seg.bucket,
+                          style: {
+                            flex: seg.count,
+                            width: '100%',
+                            background: colorOfBucket(seg.bucket),
+                          },
+                        }))
+                      : []),
+                  )),
                 ),
                 h('span', {
                   style: {
@@ -686,14 +806,18 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
               )
             : null,
           h('div', {
+            style: { flex: '1 1 auto', minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' },
+          },
+          h('div', {
             ref: feedViewportRef,
             onScroll: (ev: React.UIEvent<HTMLDivElement>): void => setScrollTop(ev.currentTarget.scrollTop),
             style: {
               flex: '1 1 auto',
               minHeight: 0,
-              overflowY: 'auto',
+              overflowY: poolState !== null ? 'hidden' : 'auto',
               paddingRight: 8,
               userSelect: dragLink.draggingId !== null ? 'none' : undefined,
+              visibility: poolState !== null ? 'hidden' : 'visible',
             },
           },
           feed.items.length === 0
@@ -702,21 +826,28 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                 slice.topPad > 0 ? h('div', { style: { height: slice.topPad } }) : null,
                 ...feed.items.slice(slice.start, slice.end).map((group) => {
                   const hasActive = sessionId !== undefined && group.nodes.some((n) => n.id === sessionId)
-                  const accentBar = isGlobal ? '3px solid ' + bucketAccent(group.head.bucket) : undefined
+                  const accentBar = isGlobal ? '3px solid ' + colorOfBucket(group.head.bucket) : undefined
                   const displayMs = newestFirst ? group.latestAt : group.earliestAt
 
                   if (group.isChain) {
                     const isExpanded = dragLink.expandedChainId === group.id
                     const isDraggingSource = dragLink.draggingId === group.tail.id
+                    const allArchived = group.nodes.every((n) => n.archived === true)
+                    const hasScheduled = group.nodes.some((n) => n.scheduled === true)
                     const borderColor = isExpanded
                       ? MANUAL
                       : hasActive
                         ? ACCENT
-                        : group.awaitParent
-                          ? FIRST_NUDGE
-                          : group.awaitChild
-                            ? LAST_NUDGE
-                            : 'var(--dsw-alias-border-l2, rgba(128,128,128,0.28))'
+                        : allArchived
+                          ? ARCHIVED_BORDER
+                          : group.awaitParent
+                            ? FIRST_NUDGE
+                            : group.awaitChild
+                              ? LAST_NUDGE
+                              : 'var(--dsw-alias-border-l2, rgba(128,128,128,0.28))'
+                    const lineStyle = (hasActive || isExpanded || allArchived ? '1.5px ' : '1px ')
+                      + (allArchived ? 'dashed ' : 'solid ')
+                      + borderColor
                     return h('div', {
                       key: group.id,
                       'data-feed-id': group.id,
@@ -741,13 +872,14 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                         flexDirection: 'column',
                         justifyContent: 'space-between',
                         gap: isExpanded ? 6 : 0,
-                        opacity: isDraggingSource ? 0.35 : 1,
-                        border: (hasActive || isExpanded ? '1.5px solid ' : '1px solid ') + borderColor,
-                        borderLeft: accentBar ?? ((hasActive || isExpanded ? '1.5px solid ' : '1px solid ') + borderColor),
+                        opacity: isDraggingSource ? 0.35 : (allArchived ? 0.82 : 1),
+                        border: lineStyle,
+                        borderLeft: accentBar ?? lineStyle,
                         background: hasActive ? 'var(--dsw-alias-interactive-bg-hover, rgba(59,130,246,0.08))' : 'var(--st-surface-elevated)',
                       },
                     },
                       h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 } },
+                        hasScheduled ? ClockIcon({ title: t('node.scheduled') }) : null,
                         h('span', {
                           style: {
                             fontSize: 12.5, fontWeight: 600, flex: 1, minWidth: 0,
@@ -781,7 +913,9 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                                   padding: '5px 8px',
                                   borderRadius: 6,
                                   boxSizing: 'border-box',
-                                  border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.32))',
+                                  border: node.archived === true
+                                    ? '1.5px dashed ' + ARCHIVED_BORDER
+                                    : '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.32))',
                                   background: 'var(--dsw-alias-interactive-bg-hover, rgba(128,128,128,0.08))',
                                   display: 'flex',
                                   flexDirection: 'column',
@@ -814,7 +948,13 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                   const n = group.head
                   const isTarget = dragLink.hoverTargetId === n.id
                   const isDraggingSource = dragLink.draggingId === n.id
-                  const borderColor = hasActive ? ACCENT : 'var(--dsw-alias-border-l2, rgba(128,128,128,0.22))'
+                  const isArch = n.archived === true
+                  const borderColor = hasActive
+                    ? ACCENT
+                    : isArch
+                      ? ARCHIVED_BORDER
+                      : 'var(--dsw-alias-border-l2, rgba(128,128,128,0.22))'
+                  const rowBorder = (hasActive || isArch ? '1.5px ' : '1px ') + (isArch ? 'dashed ' : 'solid ') + borderColor
                   return h('div', {
                     key: group.id,
                     'data-feed-id': group.id,
@@ -839,12 +979,13 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                       display: 'flex',
                       alignItems: 'center',
                       gap: 6,
-                      opacity: isDraggingSource ? 0.35 : 1,
-                      border: (hasActive ? '1.5px ' : '1px ') + (n.archived === true ? 'dashed ' : 'solid ') + borderColor,
-                      borderLeft: accentBar ?? ((hasActive ? '1.5px ' : '1px ') + (n.archived === true ? 'dashed ' : 'solid ') + borderColor),
+                      opacity: isDraggingSource ? 0.35 : (isArch ? 0.82 : 1),
+                      border: rowBorder,
+                      borderLeft: accentBar ?? rowBorder,
                       background: hasActive ? 'var(--dsw-alias-interactive-bg-hover, rgba(59,130,246,0.08))' : 'transparent',
                     },
                   },
+                    n.scheduled === true ? ClockIcon({ title: t('node.scheduled') }) : null,
                     h('span', {
                       style: {
                         fontSize: 12, fontWeight: hasActive ? 600 : 400, flex: 1, minWidth: 0,
@@ -862,6 +1003,16 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                 }),
                 slice.bottomPad > 0 ? h('div', { style: { height: slice.bottomPad } }) : null,
               ),
+          ),
+          poolState !== null
+            ? h(GravityPoolOverlay, {
+                items: poolState.items,
+                width: poolState.width,
+                height: poolState.height,
+                rewinding: poolState.rewinding,
+                onRewindComplete: (): void => setPoolState(null),
+              })
+            : null,
           ),
           h(DragOverlay, { drag: dragLink.activeDrag, snapBack: dragLink.snapBack, nodesById, t }),
         ),

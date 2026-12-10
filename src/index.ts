@@ -216,10 +216,41 @@ export function apply(ctx: Context, config: Config): void {
     return new Set()
   }
 
-  /** Stamp the response-only archived flag (the index stays flag-free). */
+  /** Stamp the response-only archived & scheduled flags (the index stays flag-free). */
+  const scheduleFile = join(dshHomeDir(), 'storages', 'schedule.json')
+  let scheduleCache: { mtimeMs: number; ids: Set<string> } | null = null
+  const scheduledIds = (): Set<string> => {
+    try {
+      const st = statSync(scheduleFile)
+      if (scheduleCache !== null && scheduleCache.mtimeMs === st.mtimeMs) return scheduleCache.ids
+      const parsed = JSON.parse(readFileSync(scheduleFile, 'utf8')) as {
+        tables?: { tasks?: Record<string, { status?: unknown; target?: { kind?: unknown; sessionId?: unknown }; involvedSessionIds?: unknown }> }
+      }
+      const ids = new Set<string>()
+      const tasks = parsed?.tables?.tasks
+      if (tasks !== undefined && tasks !== null && typeof tasks === 'object') {
+        for (const task of Object.values(tasks)) {
+          if (task === null || typeof task !== 'object') continue
+          if (task.status === 'active' && task.target?.kind !== 'new' && typeof task.target?.sessionId === 'string') {
+            ids.add(task.target.sessionId)
+          }
+          if (Array.isArray(task.involvedSessionIds)) {
+            for (const sid of task.involvedSessionIds) {
+              if (typeof sid === 'string' && sid !== '') ids.add(sid)
+            }
+          }
+        }
+      }
+      scheduleCache = { mtimeMs: st.mtimeMs, ids }
+      return ids
+    } catch { /* unreadable/absent schedule file = no scheduled info */ }
+    return new Set()
+  }
+
   const stampArchived = (nodes: SessionNode[]): SessionNode[] => {
     const ids = archivedIds()
-    return nodes.map((n) => ({ ...n, archived: ids.has(n.id) }))
+    const sched = scheduledIds()
+    return nodes.map((n) => ({ ...n, archived: ids.has(n.id), scheduled: sched.has(n.id) }))
   }
 
   /** Session id → bucket (scans session buckets; positive results cached). */

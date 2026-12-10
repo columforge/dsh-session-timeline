@@ -28,7 +28,34 @@ export const P = require('@deepseek-ai/dsh-client-ui-primitives') as {
   Button: FC<Record<string, unknown>>
   Tag: FC<{ tone?: string }>
   IconBranchOutlineRegular: FC<{ size?: number }>
+  IconClockOutlineRegular?: FC<{ size?: number }>
   MarkdownText: FC<{ text: string; labels: MarkdownLabelsView; streaming?: boolean }>
+}
+
+/** Outline clock icon matching DSH's native SessionScheduleMark (IconClockOutlineRegular + SVG fallback). */
+export function ClockIcon(props?: { title?: string }): ReactNode {
+  const icon = P.IconClockOutlineRegular !== undefined
+    ? h(P.IconClockOutlineRegular, { size: 14 })
+    : h('svg', {
+        width: 14,
+        height: 14,
+        viewBox: '0 0 16 16',
+        fill: 'none',
+        'aria-hidden': 'true',
+      },
+        h('circle', { cx: 8, cy: 8, r: 6.25, stroke: 'currentColor', strokeWidth: 1.35 }),
+        h('path', { d: 'M8 4.6V8.1L10.4 9.6', stroke: 'currentColor', strokeWidth: 1.35, strokeLinecap: 'round', strokeLinejoin: 'round' }),
+      )
+  return h('span', {
+    title: props?.title,
+    style: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flex: '0 0 auto',
+      color: DIM,
+    },
+  }, icon)
 }
 
 export const API_BASE = '/session-timeline/api'
@@ -60,6 +87,7 @@ export type SNode = {
   handoffUsed: boolean
   handoffHits: { seq: number; at: number; turn: number }[]
   archived?: boolean
+  scheduled?: boolean
 }
 export type NEdge = { from: string; to: string; kind: 'handoff' | 'branch' }
 export type MLink = { from: string; to: string; created_at: string }
