@@ -70,7 +70,9 @@ import {
 import { routeEdgePath, OBST_PAD, type Obstacle } from '../geometry/routing.js'
 import { lineageDegrees, displayKind } from '../geometry/lineage.js'
 import { computeLanesLayout, laneNodeTop, type LanesLayout } from '../geometry/lanes.js'
+import { DARK_PALETTE, LIGHT_PALETTE } from '../geometry/tokens.js'
 import { NS, dictionaries, zh, type Translate } from './locales.js'
+import { installPanelStyles } from './styles.js'
 const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
@@ -275,6 +277,20 @@ function setLanesHidden(ids: Set<string>): void {
   notifyLaneView()
 }
 
+/** Shared /list snapshot store: eliminates duplicate polling in TabTitle when PanelBody is active. */
+const snapshotCache = new Map<string, Snapshot>()
+const snapshotListeners = new Set<() => void>()
+function setSharedSnapshot(key: string, snap: Snapshot): void {
+  snapshotCache.set(key, snap)
+  notifyAll(snapshotListeners)
+}
+function getSharedSnapshot(key: string): Snapshot | undefined {
+  return snapshotCache.get(key)
+}
+function subscribeSnapshot(listener: () => void): () => void {
+  return subscribeTo(snapshotListeners, listener)
+}
+
 /** UI-side panel height cap; geometry constants/pure functions live in ../geometry (unit-tested). */
 const TIMELINE_MAX_H = 420
 
@@ -346,15 +362,16 @@ type Ctx = {
 
 export const inject = ['slots', 'sidebarRightTabs', 'uiWorkspace', 'locale']
 
-// Colors come from the DSH theme tokens (ui-theme design-platform.css, defined on <body>); the fallbacks apply only when a token is missing.
+// Colors come from the DSH theme tokens (ui-theme design-platform.css, defined on <body>) and [data-st-root] variables.
 const DIM = 'var(--dsw-alias-label-tertiary, rgba(128,128,128,0.85))'
 const ACCENT = 'var(--dsw-alias-state-business-primary, #3b82f6)'   // handoff link (solid bent)
-const BRANCH = '#8b5cf6'                                     // branch (solid bent)
-const MANUAL = 'rgba(217,119,6,0.95)'                        // manual link (dashed bent)
-const FIRST_NUDGE = '#8b5cf6'                                // first-window handoff accent (purple)
-const LAST_NUDGE = '#e0a11a'                                 // last-window handoff accent (gold)
+const BRANCH = 'var(--st-branch, ' + LIGHT_PALETTE.branch + ')'      // branch (solid bent)
+const MANUAL = 'var(--st-manual, ' + LIGHT_PALETTE.manual + ')'      // manual link (dashed bent)
+const FIRST_NUDGE = 'var(--st-await-parent, ' + LIGHT_PALETTE.awaitParent + ')' // first-window handoff accent
+const LAST_NUDGE = 'var(--st-await-child, ' + LIGHT_PALETTE.awaitChild + ')'    // awaiting-successor handoff accent
 const AXIS = 'var(--dsw-alias-label-caption, rgba(200,200,200,0.9))'
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+void DARK_PALETTE
 
 function pad(n: number): string { return n < 10 ? '0' + String(n) : String(n) }
 
@@ -426,7 +443,10 @@ function useSnapshot(t: Translate, workspace: string | undefined, sessionId: str
     const poll = async (): Promise<void> => {
       const data = await request()
       if (!alive) return
-      if (data !== null) setSnap(data)
+      if (data !== null) {
+        setSnap(data)
+        setSharedSnapshot(listUrl(workspace, sessionId), data)
+      }
       if (document.hidden) return // paused; visibilitychange resumes
       if (timer.current !== null) clearTimeout(timer.current)
       const delay = data?.partial === true ? BUILD_POLL_MS : POLL_MS
@@ -1235,6 +1255,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
   }
 
   return h('div', {
+    'data-st-root': '',
     style: {
       height: '100%', overflow: 'hidden', boxSizing: 'border-box',
       padding: '8px 12px 12px', display: 'flex', flexDirection: 'column', gap: 8,
@@ -1679,13 +1700,12 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
   )
 }
 
-/** Tab title: text + top-level session count of the current panel view (light polling).
- *  View = the panel's selected workspace; when unselected it follows the current session's bucket —
- *  switching workspaces applies immediately. */
+/** Tab title: text + top-level session count of the current panel view.
+ *  Subscribes to the shared /list snapshot store updated by PanelBody (eliminates duplicate polling);
+ *  only performs a single initial fetch when the panel body has not populated the cache yet. */
 function TabTitle(props: { sessionId?: string; t?: Translate }): unknown {
   const { sessionId } = props
   const t: Translate = props.t ?? T
-  const [count, setCount] = useState(0)
   const [bucket, setBucket] = useState<string | null>(viewBucket.value)
   useEffect(() => subscribeViewBucket(() => setBucket(viewBucket.value)), [])
   /* Archive mode mirrors the panel body so the title count matches what the canvas shows. */
@@ -1694,31 +1714,41 @@ function TabTitle(props: { sessionId?: string; t?: Translate }): unknown {
   /* Hidden lanes (global view) drop out of the title count like they drop off the canvas. */
   const [laneV, setLaneVState] = useState(laneView.value)
   useEffect(() => subscribeLaneView(() => setLaneVState(laneView.value)), [])
+  const [, setStoreRev] = useState(0)
+  useEffect(() => subscribeSnapshot(() => setStoreRev((r) => r + 1)), [])
+
+  const workspace = bucket ?? undefined
+  const key = listUrl(workspace, sessionId)
+  const snap = getSharedSnapshot(key)
 
   useEffect(() => {
-    const workspace = bucket ?? undefined
     if (workspace === undefined && sessionId === undefined) return
-    const tick = (): void => {
-      const ctrl = new AbortController()
-      const tid = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS)
-      fetch(listUrl(workspace, sessionId), { signal: ctrl.signal })
-        .then((r) => r.json())
-        .then((data: Snapshot) => setCount(data?.ok === true
-          ? (data.sessions ?? []).filter((n) => !(archMode === 'hide' && n.archived === true)
-            && !(bucket === '__global__' && laneV.hidden.has(n.bucket))).length
-          : 0))
-        .catch(() => { /* keep the previous count */ })
-        .finally(() => clearTimeout(tid))
+    if (getSharedSnapshot(key) !== undefined) return
+    const ctrl = new AbortController()
+    const tid = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS)
+    fetch(key, { signal: ctrl.signal })
+      .then((r) => r.json())
+      .then((data: Snapshot) => {
+        if (data?.ok === true) setSharedSnapshot(key, data)
+      })
+      .catch(() => { /* keep previous count */ })
+      .finally(() => clearTimeout(tid))
+    return () => {
+      ctrl.abort()
+      clearTimeout(tid)
     }
-    tick()
-    const iv = setInterval(tick, 12000)
-    return () => clearInterval(iv)
-  }, [bucket, sessionId, archMode, laneV])
+  }, [key, workspace, sessionId])
+
+  const count = snap?.ok === true
+    ? (snap.sessions ?? []).filter((n) => !(archMode === 'hide' && n.archived === true)
+      && !(bucket === '__global__' && laneV.hidden.has(n.bucket))).length
+    : 0
 
   return h('span', null, t('panel.title') + (count > 0 ? t('fmt.count', { count }) : ''))
 }
 
 export function apply(ctx: Ctx): void {
+  ctx.effect(() => installPanelStyles(), 'session-timeline: scoped styles')
   /* Locale wiring: register this namespace's dictionaries (disposed with the
    * plugin via ctx.effect) and rebind the module translate so all copy follows
    * the language configured in DSH; falls back to the zh module dictionary

@@ -933,6 +933,7 @@ export function apply(ctx: Context, config: Config): void {
             turns: turns.length,
             first: turns[0],
             last: turns[turns.length - 1],
+            turnSeqs: turns.map((t) => t.seq),
             /* Full dialog of handoff-skill turns (user/assistant, same 4000-char clip). */
             handoffTurns: scan.handoffTurns
               .filter((turn) => turn >= 1 && turn <= turns.length)
