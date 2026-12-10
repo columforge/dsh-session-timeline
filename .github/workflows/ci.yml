@@ -22,7 +22,11 @@ jobs:
 
       - name: Install gate tools (crapper, dryer)
         run: |
+          # 钉版：crapper master（fdd0c01）硬性 from tree_sitter_language_pack import
+          # download，而 tslp 2.0.0（2026-12-06 起）移除了 download → CI 解析到 2.x 时
+          # ImportError。1.x（含 1.29.0）仍有 download；上游修复后可解除钉版。
           pip install \
+            "tree-sitter-language-pack<2" \
             git+https://github.com/unclebob/crapper \
             git+https://github.com/unclebob/dryer
 
