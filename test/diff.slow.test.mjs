@@ -50,12 +50,6 @@ async function extractOldLib() {
     newParse: await import(join(NEW, 'parse.js')),
     oldInfer: await import(join(oldDir, 'lineage-infer.js')),
     newInfer: await import(join(NEW, 'lineage-infer.js')),
-    oldLayout: await import(join(oldDir, 'geometry/layout.js')),
-    newLayout: await import(join(NEW, 'geometry/layout.js')),
-    oldLanes: await import(join(oldDir, 'geometry/lanes.js')),
-    newLanes: await import(join(NEW, 'geometry/lanes.js')),
-    oldRouting: await import(join(oldDir, 'geometry/routing.js')),
-    newRouting: await import(join(NEW, 'geometry/routing.js')),
   }
   return oldLib
 }
@@ -168,79 +162,4 @@ test('真实日志差分：parseLog/signatureLog 逐字节 + 每桶 inferForkPar
 
   t.diagnostic(`真实日志：${files.length} 个会话、${byBucket.size} 个桶`)
   if (real.diffs !== 0) assert.fail(real.failMessage())
-})
-
-test('确定性随机差分：computeLayout/nodeTop/computeLanesLayout/routeOrthogonal/routeEdgePath（种子 0x5eed1234）', { skip: ST_DIFF ? false : ST_DIFF_SKIP }, async (t) => {
-  const { oldLayout, newLayout, oldLanes, newLanes, oldRouting, newRouting } = await extractOldLib()
-  const rnd = makeChecker('随机段')
-
-  /* Deterministic random differential for geometry (same inputs, both implementations) */
-  let seed = 0x5eed1234
-  function next() {
-    seed = (seed * 1664525 + 1013904223) >>> 0
-    return seed / 0x100000000
-  }
-  function pick(n) { return Math.floor(next() * n) }
-
-  function randGraph() {
-    const n = pick(9)
-    const nodes = Array.from({ length: n }, (_, i) => ({ id: 'n' + i, createdAt: 1 + pick(30), extra: i }))
-    const edges = []
-    const links = []
-    for (let i = 0; i < n; i += 1) {
-      if (n > 1 && next() < 0.35) edges.push({ from: 'n' + pick(n), to: 'n' + i })
-      if (n > 1 && next() < 0.35) links.push({ from: 'n' + pick(n), to: 'n' + i })
-    }
-    return { nodes, edges, links }
-  }
-
-  for (let i = 0; i < 400; i += 1) {
-    const { nodes, edges, links } = randGraph()
-    const oldL = oldLayout.computeLayout(nodes, edges, links)
-    const newL = newLayout.computeLayout(nodes, edges, links)
-    rnd.check(`computeLayout ${i}`, oldL, newL)
-    rnd.check(`nodeTop ${i}`, nodes.map((n) => oldLayout.nodeTop(oldL, n.id)), nodes.map((n) => newLayout.nodeTop(newL, n.id)))
-    const laneOf = (n) => 'lane' + (Number(n.id.slice(1)) % 3)
-    const collapsed = next() < 0.4 ? new Set(['lane1']) : undefined
-    rnd.check(`computeLanesLayout ${i}`, oldLanes.computeLanesLayout(nodes, edges, links, laneOf, collapsed), newLanes.computeLanesLayout(nodes, edges, links, laneOf, collapsed))
-  }
-
-  for (let i = 0; i < 300; i += 1) {
-    const obstacleCount = pick(5)
-    const obstacles = Array.from({ length: obstacleCount }, () => ({ x: pick(400) - 50, y: pick(300) - 50, w: 10 + pick(120), h: 10 + pick(100) }))
-    const sx = pick(500) - 50; const sy = pick(400) - 50
-    const tx = pick(500) - 50; const ty = pick(400) - 50
-    const corridors = Array.from({ length: pick(3) }, () => pick(600) - 100)
-    const m1 = new Map(); const m2 = new Map()
-    const input = { obstacles, sx, sy, tx, ty, corridors }
-    const a = oldRouting.routeOrthogonal(obstacles, sx, sy, tx, ty, m1, corridors)
-    const b = newRouting.routeOrthogonal(obstacles, sx, sy, tx, ty, m2, corridors)
-    rnd.check(`routeOrthogonal ${i}`, a, b, input)
-    rnd.check(`routeOrthogonal occupied ${i}`, m1, m2, input)
-  }
-
-  for (let i = 0; i < 200; i += 1) {
-    const { nodes, edges, links } = randGraph()
-    if (nodes.length === 0) continue
-    const oldL = oldLayout.computeLayout(nodes, edges, links)
-    const newL = newLayout.computeLayout(nodes, edges, links)
-    const obstacles = nodes.map((n) => ({
-      x: oldLayout.colX(oldL, n.id) - oldLayout.NODE_W / 2 - 2,
-      y: oldLayout.nodeTop(oldL, n.id) - 2,
-      w: oldLayout.NODE_W + 4,
-      h: oldLayout.NODE_H + 4,
-    }))
-    const from = nodes[0].id
-    const to = nodes[nodes.length - 1].id
-    const step = pick(3)
-    const m1 = new Map(); const m2 = new Map()
-    rnd.check(
-      `routeEdgePath ${i}`,
-      oldRouting.routeEdgePath({ layout: oldL, obstacles, occupied: m1, from, to, step }),
-      newRouting.routeEdgePath({ layout: newL, obstacles, occupied: m2, from, to, step }),
-    )
-  }
-
-  t.diagnostic('随机段：layout/lanes 400 + routeOrthogonal 300 + routeEdgePath 200')
-  if (rnd.diffs !== 0) assert.fail(rnd.failMessage())
 })

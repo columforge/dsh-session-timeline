@@ -161,6 +161,7 @@ export const zh = {
   'micro.ambiguousBridge': '第 {turn} 轮触发（对应候选后继高亮）',
   'micro.expandTurn': '展开',
   'micro.collapseTurn': '收起',
+  'heatmap.dayTitle': '{date} · {count} 会话',
 } as const
 
 /** English dictionary. */
@@ -283,6 +284,7 @@ export const en = {
   'micro.ambiguousBridge': 'Triggered at turn {turn} (candidate successors highlighted)',
   'micro.expandTurn': 'Expand',
   'micro.collapseTurn': 'Collapse',
+  'heatmap.dayTitle': '{date} · {count} sessions',
 }
 
 /** 日本語辞書。 */
@@ -405,6 +407,7 @@ export const ja = {
   'micro.ambiguousBridge': '第 {turn} ターンで発火（候補の後続を強調表示）',
   'micro.expandTurn': '展開',
   'micro.collapseTurn': '折りたたむ',
+  'heatmap.dayTitle': '{date} · {count} セッション',
 }
 
 /** Diccionario en español. */
@@ -527,6 +530,7 @@ export const es = {
   'micro.ambiguousBridge': 'Activado en el turno {turn} (sucesores candidatos resaltados)',
   'micro.expandTurn': 'Expandir',
   'micro.collapseTurn': 'Contraer',
+  'heatmap.dayTitle': '{date} · {count} sesiones',
 }
 
 /** Dictionnaire en français. */
@@ -649,6 +653,7 @@ export const fr = {
   'micro.ambiguousBridge': 'Déclenché au tour {turn} (successeurs candidats mis en évidence)',
   'micro.expandTurn': 'Déplier',
   'micro.collapseTurn': 'Replier',
+  'heatmap.dayTitle': '{date} · {count} sessions',
 }
 
 /** Deutsches Wörterbuch. */
@@ -771,6 +776,7 @@ export const de = {
   'micro.ambiguousBridge': 'Ausgelöst in Zug {turn} (mögliche Nachfolger hervorgehoben)',
   'micro.expandTurn': 'Ausklappen',
   'micro.collapseTurn': 'Einklappen',
+  'heatmap.dayTitle': '{date} · {count} Sitzungen',
 }
 
 /* eslint-disable @typescript-eslint/comma-dangle -- 配平由测试守卫，风格从简 */
@@ -894,6 +900,7 @@ export const ru = {
   'micro.ambiguousBridge': 'Вызвано на ходе {turn} (подсвечены возможные потомки)',
   'micro.expandTurn': 'Развернуть',
   'micro.collapseTurn': 'Свернуть',
+  'heatmap.dayTitle': '{date} · {count} сессий',
 }
 
 /** Dicionário em português. */
@@ -1016,6 +1023,7 @@ export const pt = {
   'micro.ambiguousBridge': 'Acionado no turno {turn} (sucessores candidatos destacados)',
   'micro.expandTurn': 'Expandir',
   'micro.collapseTurn': 'Recolher',
+  'heatmap.dayTitle': '{date} · {count} sessões',
 }
 
 /** 语种 → 词典（client 注册用；zh 键位为基准）。 */

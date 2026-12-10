@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bucketAccent, computeVirtualSlice } from '../lib/geometry/virtual.js'
+import { bucketAccent, computeVirtualSlice, offsetOfIndex } from '../lib/geometry/virtual.js'
 
 test('computeVirtualSlice：空列表返回零切片', () => {
   assert.deepStrictEqual(computeVirtualSlice([], 0, 400), {
@@ -53,4 +53,12 @@ test('bucketAccent：确定性映射且覆盖全部颜色', () => {
     seen.add(c1)
   }
   assert.equal(seen.size, 6)
+})
+
+test('offsetOfIndex：计算指定下标前的累计高度并夹紧边界', () => {
+  const heights = [82, -5, 44, 44]
+  assert.equal(offsetOfIndex(heights, -1), 0)
+  assert.equal(offsetOfIndex(heights, 0), 0)
+  assert.equal(offsetOfIndex(heights, 2), 82)
+  assert.equal(offsetOfIndex(heights, 99), 170)
 })

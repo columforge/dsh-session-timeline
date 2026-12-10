@@ -14,8 +14,8 @@
  *
  * ⚠️ client must export const inject; slots.register requires a name field.
  */
-import { buildChainFeed, type ChainGroup } from '../geometry/chains.js'
-import { bucketAccent, computeVirtualSlice } from '../geometry/virtual.js'
+import { buildChainFeed, dayKeyOf, type ChainGroup } from '../geometry/chains.js'
+import { bucketAccent, computeVirtualSlice, offsetOfIndex } from '../geometry/virtual.js'
 import { NS, dictionaries, zh, type Translate } from './locales.js'
 import { MicroView } from './micro-view.js'
 import {
@@ -260,6 +260,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
   const pendingRestoreRef = useRef(false)
   const [scrollTop, setScrollTop] = useState(0)
   const [viewportH, setViewportH] = useState(420)
+  const [hoverDay, setHoverDay] = useState<string | null>(null)
 
   useEffect(() => {
     void fetchWorkspaces().then((ws) => { if (ws !== null) setWorkspaces(ws) })
@@ -350,6 +351,16 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
     pendingRestoreRef.current = true
     setActiveChainId(null)
   }, [])
+
+  const scrollToDay = useCallback((dateKey: string): void => {
+    const idx = feed.items.findIndex((g) =>
+      g.nodes.some((n) => dayKeyOf(sortBy === 'createdAt' ? n.createdAt : n.lastAt) === dateKey),
+    )
+    if (idx < 0 || feedViewportRef.current === null) return
+    const y = offsetOfIndex(heights, idx)
+    feedViewportRef.current.scrollTop = y
+    setScrollTop(y)
+  }, [feed.items, heights, sortBy])
 
   const onUnlink = useCallback(async (from: string, to: string): Promise<void> => {
     setBusy(true)
@@ -544,7 +555,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
         }, t('header.refresh'))),
     ),
 
-    /* Main content: Micro Subgraph View OR Virtualized Macro Mixed Feed */
+    /* Main content: Micro Subgraph View OR (Heatmap Scrubber + Virtualized Macro Mixed Feed) */
     activeGroup !== undefined
       ? h(MicroView, {
           group: activeGroup,
@@ -558,16 +569,74 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
           onUnlink: (from, to) => { void onUnlink(from, to) },
           onBack: returnToMacro,
         })
-      : h('div', {
-          ref: feedViewportRef,
-          onScroll: (ev: React.UIEvent<HTMLDivElement>): void => setScrollTop(ev.currentTarget.scrollTop),
-          style: {
-            flex: '1 1 auto',
-            minHeight: 0,
-            overflowY: 'auto',
-            paddingRight: 2,
+      : h('div', { style: { flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6 } },
+          feed.heatmap.length > 0
+            ? h('div', {
+                style: {
+                  flex: '0 0 auto',
+                  height: 24,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '0 6px',
+                  borderRadius: 6,
+                  background: 'var(--dsw-alias-interactive-bg-hover, rgba(128,128,128,0.05))',
+                },
+              },
+                h('div', {
+                  style: {
+                    flex: '1 1 auto',
+                    height: 18,
+                    display: 'flex',
+                    alignItems: 'flex-end',
+                    gap: 2,
+                    overflowX: 'auto',
+                  },
+                },
+                  ...feed.heatmap.map((b) => h('button', {
+                    key: b.dateKey,
+                    type: 'button',
+                    title: t('heatmap.dayTitle', { date: b.dateKey, count: b.count }),
+                    onClick: (): void => scrollToDay(b.dateKey),
+                    onMouseEnter: (): void => setHoverDay(b.dateKey),
+                    onMouseLeave: (): void => setHoverDay((cur) => (cur === b.dateKey ? null : cur)),
+                    style: {
+                      flex: '1 1 0',
+                      minWidth: 4,
+                      maxWidth: 14,
+                      height: Math.max(4, Math.round(b.intensity * 16)),
+                      border: 'none',
+                      padding: 0,
+                      borderRadius: 2,
+                      cursor: 'pointer',
+                      background: ACCENT,
+                      opacity: hoverDay === b.dateKey ? 1 : 0.25 + b.intensity * 0.7,
+                    },
+                  })),
+                ),
+                h('span', {
+                  style: {
+                    flex: '0 0 auto',
+                    fontSize: 10.5,
+                    fontFamily: MONO,
+                    fontVariantNumeric: 'tabular-nums',
+                    color: DIM,
+                  },
+                }, hoverDay ?? (feed.items[slice.start] !== undefined
+                  ? dayKeyOf(newestFirst ? feed.items[slice.start]!.latestAt : feed.items[slice.start]!.earliestAt)
+                  : feed.heatmap[feed.heatmap.length - 1]!.dateKey)),
+              )
+            : null,
+          h('div', {
+            ref: feedViewportRef,
+            onScroll: (ev: React.UIEvent<HTMLDivElement>): void => setScrollTop(ev.currentTarget.scrollTop),
+            style: {
+              flex: '1 1 auto',
+              minHeight: 0,
+              overflowY: 'auto',
+              paddingRight: 2,
+            },
           },
-        },
           feed.items.length === 0
             ? h('div', { style: { color: DIM, fontSize: 12.5, padding: 16, textAlign: 'center' } }, t('feed.empty'))
             : h('div', { style: { position: 'relative' } },
@@ -668,6 +737,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                 }),
                 slice.bottomPad > 0 ? h('div', { style: { height: slice.bottomPad } }) : null,
               ),
+          ),
         ),
   )
 }

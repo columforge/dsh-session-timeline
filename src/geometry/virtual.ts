@@ -50,6 +50,14 @@ function lowerBoundOffset(offsets: readonly number[], targetY: number): number {
   return lo
 }
 
+/** Sum of item heights before `index` (clamped to `[0, heights.length]`). */
+export function offsetOfIndex(heights: readonly number[], index: number): number {
+  const limit = Math.max(0, Math.min(heights.length, index))
+  let y = 0
+  for (let i = 0; i < limit; i += 1) y += Math.max(0, heights[i]!)
+  return y
+}
+
 /**
  * Compute visible [start, end) range and top/bottom spacer heights for a variable-height list.
  * `overscan` extends the rendered window above and below the viewport to reduce scroll flicker.
