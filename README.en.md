@@ -102,6 +102,7 @@ Then enter this directory as the local path under **Add plugin**.
 |---|---|
 | **Click** a chain card or session row | Enter Micro Subgraph View to inspect the DAG, turn strip, and dialog |
 | **Double-click** a session row or DAG node | Switch straight to that session (works across workspaces) |
+| **Press & drag** a session onto another | Create a manual link (floating ghost card + curved dashed orange arrow that reverses automatically by creation time; hover over a multi-session chain card for 220ms to expand its member nodes as drop targets; releasing outside smoothly springs back) |
 | **Click** a day bar in the top heatmap | Scroll the Macro Feed directly to the first item on that date |
 | **Hover / click** a turn button | Inspect that turn's dialog and highlight linked successors/edges in the DAG |
 | **Click** an outgoing edge in the DAG | Focus the parent turn that triggered that successor |
@@ -121,7 +122,7 @@ Then enter this directory as the local path under **Add plugin**.
 - **Edge class (since 0.1.1)**: an edge to a fork child (carrying its own `inherited:true` end-seed marker) always renders as a **branch** (solid purple), even as an only child; solid blue is reserved for non-fork handoff chains.
 - **Native fork lineage inference**: since DSH v0.2.2-alpha.2 ordinary forks no longer write `parentSession`; the plugin recovers lineage from the child's last `session/end-seed` (`inherited:true`) prefix length via `(type,seq,time)` prefix-signature matching within the same workspace (earliest log `createdAt` tie-break). No match means no edge — nothing is invented.
 - **Mutually exclusive tags**: the `handoff` tag appears only when a session actually invoked the handoff skill or started from a non-fork handoff seed; fork children never receive the handoff tag even when `isSeeded:true`.
-- **Manual links**: existing manual links appear in orange in the Micro View's lineage row with an inline `✕` button to unlink immediately.
+- **Manual links**: press and drag any session card onto another in either the Macro Feed or Micro Subgraph (with a floating ghost card, chronologically directional dashed orange arrow, smooth spring-back on cancel, and spring-loaded in-place expansion of multi-session chain cards). Existing manual links appear in orange in the Micro View's lineage row with an inline `✕` button to unlink immediately.
 
 ## How it works
 
@@ -215,7 +216,7 @@ The build borrows `tsc`/`tsdown` from a DSH source checkout: `export DSH_CHECKOU
 | `src/geometry/subgraph.ts` | pure: compact layered DAG layout, Bezier paths, ±3-hop focus windowing, and turn-to-successor bridge |
 | `src/geometry/virtual.ts` | pure: variable-height virtual scroll slicing, date offset lookup, and workspace accents |
 | `src/geometry/tokens.ts` · `src/geometry/lineage.ts` | pure: WCAG 2.1 light/dark semantic tokens and merged-lineage degree/branch semantics |
-| `src/client/index.ts` · `src/client/micro-view.ts` | UI: Macro Feed, daily heatmap scrubber, Micro Subgraph DAG, and dialog reader |
+| `src/client/index.ts` · `src/client/micro-view.ts` · `src/client/drag-link.ts` | UI: Macro Feed, daily heatmap scrubber, Micro Subgraph DAG, drag-to-link overlay, and dialog reader |
 | `src/client/shared.ts` · `src/client/styles.ts` · `src/client/locales.ts` | UI foundations: shared helpers, scoped styles, and 8-language dictionaries |
 | `test/*.test.mjs` | unit tests (`node:test`, importing the built `lib/`) |
 

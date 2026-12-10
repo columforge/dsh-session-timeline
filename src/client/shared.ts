@@ -148,6 +148,18 @@ export function errorText(t: Translate, r: { code?: string; params?: Record<stri
   return r.error !== undefined && r.error !== '' ? r.error : t('error.opFailed')
 }
 
+export type LinkResult = { ok?: boolean; error?: string; duplicate?: boolean; code?: string; params?: Record<string, unknown> }
+
+export function postLinkAction(action: 'link' | 'unlink', payload: Record<string, unknown>): Promise<LinkResult | null> {
+  return fetch(API_BASE + '/' + action, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+    .then((r) => r.json() as Promise<LinkResult>)
+    .catch(() => null)
+}
+
 export function pad2(n: number): string { return n < 10 ? '0' + String(n) : String(n) }
 
 export function fmt(ms: number): string {

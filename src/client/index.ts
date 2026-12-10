@@ -18,6 +18,7 @@ import { buildChainFeed, dayKeyOf, type ChainGroup } from '../geometry/chains.js
 import { displayKind, lineageDegrees } from '../geometry/lineage.js'
 import { computeSubgraphLayout } from '../geometry/subgraph.js'
 import { bucketAccent, computeVirtualSlice, offsetOfIndex } from '../geometry/virtual.js'
+import { DragOverlay, useDragLink } from './drag-link.js'
 import { NS, dictionaries, zh, type Translate } from './locales.js'
 import { MicroView } from './micro-view.js'
 import {
@@ -40,6 +41,7 @@ import {
   type MLink,
   type NEdge,
   P,
+  postLinkAction,
   React,
   type ReactNode,
   type Snapshot,
@@ -135,18 +137,6 @@ function listUrl(workspace: string | undefined, sessionId: string | undefined): 
   else if (sessionId !== undefined) q.set('session', sessionId)
   const s = q.toString()
   return API_BASE + '/list' + (s === '' ? '' : '?' + s)
-}
-
-type LinkResult = { ok?: boolean; error?: string; duplicate?: boolean; code?: string; params?: Record<string, unknown> }
-
-function postUnlink(payload: Record<string, unknown>): Promise<LinkResult | null> {
-  return fetch(API_BASE + '/unlink', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-    .then((r) => r.json() as Promise<LinkResult>)
-    .catch(() => null)
 }
 
 function fetchWorkspaces(): Promise<Workspace[] | null> {
@@ -420,19 +410,28 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
     setScrollTop(y)
   }, [feed.items, heights, sortBy])
 
-  const onUnlink = useCallback(async (from: string, to: string): Promise<void> => {
+  const nodesById = useMemo(() => new Map(visibleNodes.map((n) => [n.id, n])), [visibleNodes])
+
+  const act = useCallback(async (action: 'link' | 'unlink', from: string, to: string): Promise<void> => {
     setBusy(true)
     setMsg(null)
     const payload: Record<string, unknown> = { from, to }
     if (workspace !== undefined) payload.workspace = workspace
     else if (sessionId !== undefined) payload.session = sessionId
-    const r = await postUnlink(payload)
+    const r = await postLinkAction(action, payload)
     setBusy(false)
     if (r === null) { setMsg(t('error.requestFailed')); return }
     if (r.ok !== true) { setMsg(errorText(t, r)); return }
-    setMsg(t('msg.unlinked'))
+    setMsg(action === 'link'
+      ? (r.duplicate === true ? t('msg.linkDuplicate') : t('msg.linked'))
+      : t('msg.unlinked'))
     refresh()
   }, [workspace, sessionId, t, refresh])
+
+  const dragLink = useDragLink({
+    disabled: busy,
+    onLink: (from, to) => { void act('link', from, to) },
+  })
 
   /* Panel-scoped keyboard navigation (never hijacks global window shortcuts) */
   const onPanelKeyDown = (ev: React.KeyboardEvent<HTMLDivElement>): void => {
@@ -564,7 +563,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
         pickerOpen ? h('div', {
           className: 'st-elevated-surface',
           style: {
-            position: 'absolute', top: '100%', left: 0, zIndex: 80,
+            position: 'absolute', top: '100%', right: 0, zIndex: 80,
             minWidth: 230, maxHeight: 280, overflowY: 'auto',
             background: 'var(--st-surface-elevated)',
             border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.35))',
@@ -624,7 +623,8 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
           t,
           ctx,
           openSession,
-          onUnlink: (from, to) => { void onUnlink(from, to) },
+          onLink: (from, to) => { void act('link', from, to) },
+          onUnlink: (from, to) => { void act('unlink', from, to) },
           onBack: returnToMacro,
         })
       : h('div', { style: { flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6 } },
@@ -693,6 +693,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
               minHeight: 0,
               overflowY: 'auto',
               paddingRight: 8,
+              userSelect: dragLink.draggingId !== null ? 'none' : undefined,
             },
           },
           feed.items.length === 0
@@ -705,22 +706,32 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                   const displayMs = newestFirst ? group.latestAt : group.earliestAt
 
                   if (group.isChain) {
-                    const borderColor = hasActive
-                      ? ACCENT
-                      : group.awaitParent
-                        ? FIRST_NUDGE
-                        : group.awaitChild
-                          ? LAST_NUDGE
-                          : 'var(--dsw-alias-border-l2, rgba(128,128,128,0.28))'
+                    const isExpanded = dragLink.expandedChainId === group.id
+                    const isDraggingSource = dragLink.draggingId === group.tail.id
+                    const borderColor = isExpanded
+                      ? MANUAL
+                      : hasActive
+                        ? ACCENT
+                        : group.awaitParent
+                          ? FIRST_NUDGE
+                          : group.awaitChild
+                            ? LAST_NUDGE
+                            : 'var(--dsw-alias-border-l2, rgba(128,128,128,0.28))'
                     return h('div', {
                       key: group.id,
                       'data-feed-id': group.id,
+                      'data-drop-chain-id': group.id,
                       className: 'st-feed-item',
                       role: 'button',
                       tabIndex: 0,
-                      onClick: (): void => enterMicro(group),
+                      onPointerDown: (ev: React.PointerEvent<HTMLDivElement>): void => dragLink.startDrag(ev, group.tail),
+                      onClick: (): void => {
+                        if (dragLink.consumeSuppressClick()) return
+                        enterMicro(group)
+                      },
                       style: {
-                        height: 78,
+                        height: isExpanded ? 'auto' : 78,
+                        minHeight: 78,
                         marginBottom: 8,
                         boxSizing: 'border-box',
                         padding: '8px 10px',
@@ -729,8 +740,10 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                         display: 'flex',
                         flexDirection: 'column',
                         justifyContent: 'space-between',
-                        border: (hasActive ? '1.5px solid ' : '1px solid ') + borderColor,
-                        borderLeft: accentBar ?? ((hasActive ? '1.5px solid ' : '1px solid ') + borderColor),
+                        gap: isExpanded ? 6 : 0,
+                        opacity: isDraggingSource ? 0.35 : 1,
+                        border: (hasActive || isExpanded ? '1.5px solid ' : '1px solid ') + borderColor,
+                        borderLeft: accentBar ?? ((hasActive || isExpanded ? '1.5px solid ' : '1px solid ') + borderColor),
                         background: hasActive ? 'var(--dsw-alias-interactive-bg-hover, rgba(59,130,246,0.08))' : 'var(--st-surface-elevated)',
                       },
                     },
@@ -746,24 +759,75 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                           ? h('span', { style: { fontSize: 11, color: BRANCH, fontFamily: MONO } }, '⑂ ' + t('feed.branchCount', { count: group.branchCount }))
                           : null,
                       ),
-                      h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 } },
-                        miniChainSvg(group),
-                        h('span', { style: { fontSize: 11, fontFamily: MONO, color: DIM, fontVariantNumeric: 'tabular-nums' } },
-                          fmtDate(displayMs)),
-                      ),
+                      isExpanded
+                        ? h('div', {
+                            style: {
+                              display: 'flex',
+                              flexWrap: 'wrap',
+                              gap: 6,
+                              paddingTop: 4,
+                            },
+                          },
+                            ...group.nodes.map((node) => {
+                              const isTarget = dragLink.hoverTargetId === node.id
+                              return h('div', {
+                                key: node.id,
+                                'data-drop-session-id': node.id,
+                                className: isTarget ? 'st-drop-active' : undefined,
+                                style: {
+                                  flex: '1 1 130px',
+                                  minWidth: 110,
+                                  maxWidth: '100%',
+                                  padding: '5px 8px',
+                                  borderRadius: 6,
+                                  boxSizing: 'border-box',
+                                  border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.32))',
+                                  background: 'var(--dsw-alias-interactive-bg-hover, rgba(128,128,128,0.08))',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: 2,
+                                },
+                              },
+                                h('span', {
+                                  style: {
+                                    fontSize: 11.5,
+                                    fontWeight: 500,
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                  },
+                                }, node.title ?? t('node.untitled')),
+                                h('span', {
+                                  style: { fontSize: 10, fontFamily: MONO, color: DIM },
+                                }, fmtDate(node.createdAt)),
+                              )
+                            }),
+                          )
+                        : h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 } },
+                            miniChainSvg(group),
+                            h('span', { style: { fontSize: 11, fontFamily: MONO, color: DIM, fontVariantNumeric: 'tabular-nums' } },
+                              fmtDate(displayMs)),
+                          ),
                     )
                   }
 
                   const n = group.head
+                  const isTarget = dragLink.hoverTargetId === n.id
+                  const isDraggingSource = dragLink.draggingId === n.id
                   const borderColor = hasActive ? ACCENT : 'var(--dsw-alias-border-l2, rgba(128,128,128,0.22))'
                   return h('div', {
                     key: group.id,
                     'data-feed-id': group.id,
-                    className: 'st-feed-item',
+                    'data-drop-session-id': n.id,
+                    className: 'st-feed-item' + (isTarget ? ' st-drop-active' : ''),
                     role: 'button',
                     tabIndex: 0,
                     title: t('node.hint'),
-                    onClick: (): void => enterMicro(group),
+                    onPointerDown: (ev: React.PointerEvent<HTMLDivElement>): void => dragLink.startDrag(ev, n),
+                    onClick: (): void => {
+                      if (dragLink.consumeSuppressClick()) return
+                      enterMicro(group)
+                    },
                     onDoubleClick: (): void => openSession(n.id),
                     style: {
                       height: 38,
@@ -775,6 +839,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                       display: 'flex',
                       alignItems: 'center',
                       gap: 6,
+                      opacity: isDraggingSource ? 0.35 : 1,
                       border: (hasActive ? '1.5px ' : '1px ') + (n.archived === true ? 'dashed ' : 'solid ') + borderColor,
                       borderLeft: accentBar ?? ((hasActive ? '1.5px ' : '1px ') + (n.archived === true ? 'dashed ' : 'solid ') + borderColor),
                       background: hasActive ? 'var(--dsw-alias-interactive-bg-hover, rgba(59,130,246,0.08))' : 'transparent',
@@ -786,9 +851,11 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                       },
                     }, (hasActive ? '● ' : '') + (n.title ?? t('node.untitled'))),
-                    (n.handoffUsed || n.seeded)
+                    (n.handoffUsed || (n.seeded && n.forkMarkerSeq == null))
                       ? h(P.Tag, { tone: 'info' }, 'handoff')
-                      : null,
+                      : n.forkMarkerSeq != null
+                        ? h(P.Tag, { tone: 'neutral' }, 'fork')
+                        : null,
                     h('span', { style: { fontSize: 11, fontFamily: MONO, color: DIM, fontVariantNumeric: 'tabular-nums', flex: '0 0 auto' } },
                       fmt(sortBy === 'createdAt' ? n.createdAt : n.lastAt)),
                   )
@@ -796,6 +863,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                 slice.bottomPad > 0 ? h('div', { style: { height: slice.bottomPad } }) : null,
               ),
           ),
+          h(DragOverlay, { drag: dragLink.activeDrag, snapBack: dragLink.snapBack, nodesById, t }),
         ),
   )
 }

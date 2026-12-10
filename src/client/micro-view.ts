@@ -12,6 +12,7 @@ import {
   SUB_NODE_W,
   subgraphEdgePath,
 } from '../geometry/subgraph.js'
+import { DragOverlay, useDragLink } from './drag-link.js'
 import type { Translate } from './locales.js'
 import {
   ACCENT,
@@ -58,6 +59,7 @@ export interface MicroViewProps {
   t: Translate
   ctx?: Ctx
   openSession: (id: string) => void
+  onLink: (from: string, to: string) => void
   onUnlink: (from: string, to: string) => void
   onBack: () => void
 }
@@ -77,8 +79,9 @@ function nodeBorderColor(
 }
 
 export function MicroView(props: MicroViewProps): ReactNode {
-  const { group, initialFocusId, sessionId, workspace, busy, t, ctx, openSession, onUnlink, onBack } = props
+  const { group, initialFocusId, sessionId, workspace, busy, t, ctx, openSession, onLink, onUnlink, onBack } = props
   const mdLabels = useMemo(() => markdownLabelsOf(t), [t])
+  const dragLink = useDragLink({ disabled: busy, onLink })
 
   const [selectedId, setSelectedId] = useState<string>(initialFocusId)
   useEffect(() => {
@@ -385,15 +388,22 @@ export function MicroView(props: MicroViewProps): ReactNode {
           const isSel = n.id === sel.id
           const isCurrent = sessionId !== undefined && n.id === sessionId
           const isBridged = bridgedTargets.has(n.id)
+          const isDropTarget = dragLink.hoverTargetId === n.id
+          const isDraggingSource = dragLink.draggingId === n.id
           const deg = degree.get(n.id)
           const border = nodeBorderColor(n, isSel, isBridged, deg?.in ?? 0, deg?.out ?? 0)
           return h('div', {
             key: n.id,
-            className: 'st-dag-node',
+            'data-drop-session-id': n.id,
+            className: 'st-dag-node' + (isDropTarget ? ' st-drop-active' : ''),
             role: 'button',
             tabIndex: 0,
             title: t('node.hint'),
-            onClick: (): void => setSelectedId(n.id),
+            onPointerDown: (ev: React.PointerEvent<HTMLDivElement>): void => dragLink.startDrag(ev, n),
+            onClick: (): void => {
+              if (dragLink.consumeSuppressClick()) return
+              setSelectedId(n.id)
+            },
             onDoubleClick: (): void => openSession(n.id),
             onKeyDown: (ev: React.KeyboardEvent): void => {
               if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setSelectedId(n.id) }
@@ -408,6 +418,8 @@ export function MicroView(props: MicroViewProps): ReactNode {
               padding: '5px 8px',
               borderRadius: 7,
               cursor: 'pointer',
+              userSelect: 'none',
+              opacity: isDraggingSource ? 0.35 : 1,
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
@@ -437,7 +449,11 @@ export function MicroView(props: MicroViewProps): ReactNode {
               },
             },
               h('span', null, fmtDate(n.createdAt)),
-              (n.handoffUsed || n.seeded) ? h('span', { style: { color: LAST_NUDGE } }, 'handoff') : null,
+              (n.handoffUsed || (n.seeded && n.forkMarkerSeq == null))
+                ? h('span', { style: { color: LAST_NUDGE } }, 'handoff')
+                : n.forkMarkerSeq != null
+                  ? h('span', { style: { color: BRANCH } }, 'fork')
+                  : null,
             ),
           )
         }),
@@ -648,5 +664,6 @@ export function MicroView(props: MicroViewProps): ReactNode {
           )
         : null,
     ),
+    h(DragOverlay, { drag: dragLink.activeDrag, snapBack: dragLink.snapBack, nodesById: byId, t }),
   )
 }

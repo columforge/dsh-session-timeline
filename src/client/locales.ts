@@ -162,6 +162,8 @@ export const zh = {
   'micro.expandTurn': '展开',
   'micro.collapseTurn': '收起',
   'heatmap.dayTitle': '{date} · {count} 会话',
+  'drag.dropToLink': '松开建立衔接',
+  'drag.pickNode': '拖到目标节点松开',
 } as const
 
 /** English dictionary. */
@@ -285,6 +287,8 @@ export const en = {
   'micro.expandTurn': 'Expand',
   'micro.collapseTurn': 'Collapse',
   'heatmap.dayTitle': '{date} · {count} sessions',
+  'drag.dropToLink': 'Drop to link',
+  'drag.pickNode': 'Drop onto a target session',
 }
 
 /** 日本語辞書。 */
@@ -408,6 +412,8 @@ export const ja = {
   'micro.expandTurn': '展開',
   'micro.collapseTurn': '折りたたむ',
   'heatmap.dayTitle': '{date} · {count} セッション',
+  'drag.dropToLink': 'ドロップして接続',
+  'drag.pickNode': '対象のセッション上で離す',
 }
 
 /** Diccionario en español. */
@@ -531,6 +537,8 @@ export const es = {
   'micro.expandTurn': 'Expandir',
   'micro.collapseTurn': 'Contraer',
   'heatmap.dayTitle': '{date} · {count} sesiones',
+  'drag.dropToLink': 'Soltar para enlazar',
+  'drag.pickNode': 'Suelta sobre la sesión destino',
 }
 
 /** Dictionnaire en français. */
@@ -654,6 +662,8 @@ export const fr = {
   'micro.expandTurn': 'Déplier',
   'micro.collapseTurn': 'Replier',
   'heatmap.dayTitle': '{date} · {count} sessions',
+  'drag.dropToLink': 'Relâcher pour lier',
+  'drag.pickNode': 'Déposez sur la session cible',
 }
 
 /** Deutsches Wörterbuch. */
@@ -777,6 +787,8 @@ export const de = {
   'micro.expandTurn': 'Ausklappen',
   'micro.collapseTurn': 'Einklappen',
   'heatmap.dayTitle': '{date} · {count} Sitzungen',
+  'drag.dropToLink': 'Zum Verknüpfen loslassen',
+  'drag.pickNode': 'Auf Zielsitzung ablegen',
 }
 
 /* eslint-disable @typescript-eslint/comma-dangle -- 配平由测试守卫，风格从简 */
@@ -901,6 +913,8 @@ export const ru = {
   'micro.expandTurn': 'Развернуть',
   'micro.collapseTurn': 'Свернуть',
   'heatmap.dayTitle': '{date} · {count} сессий',
+  'drag.dropToLink': 'Отпустите для связи',
+  'drag.pickNode': 'Перетащите на целевую сессию',
 }
 
 /** Dicionário em português. */
@@ -1024,6 +1038,8 @@ export const pt = {
   'micro.expandTurn': 'Expandir',
   'micro.collapseTurn': 'Recolher',
   'heatmap.dayTitle': '{date} · {count} sessões',
+  'drag.dropToLink': 'Solte para vincular',
+  'drag.pickNode': 'Solte sobre a sessão de destino',
 }
 
 /** 语种 → 词典（client 注册用；zh 键位为基准）。 */

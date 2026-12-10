@@ -68,6 +68,15 @@ export const PANEL_CSS = `
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
 }
 
+[data-st-root] .st-drop-active {
+  border-color: var(--st-manual) !important;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28);
+}
+
+.st-drag-ghost-snap {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-st-root],
   [data-st-root] * {

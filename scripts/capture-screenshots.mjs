@@ -327,7 +327,8 @@ window.__ModuleLoader__ = {
   },
 }
 
-window.__mountTimeline = function mountTimeline(lang) {
+window.__mountTimeline = function mountTimeline(lang, fullShell) {
+  const isZh = lang === 'zh'
   const dicts = {}
   const interpolate = (tpl, params) =>
     params ? tpl.replace(/\\{(\\w+)\\}/g, (m, k) => (k in params ? String(params[k]) : m)) : tpl
@@ -358,26 +359,110 @@ window.__mountTimeline = function mountTimeline(lang) {
   }
   pluginExports.apply(ctx)
   const t = ctx.locale.bind('sessionTimeline')
+  const rightPane = h('div', {
+    style: {
+      display: 'flex', flexDirection: 'column', height: '100%',
+      width: fullShell ? 560 : '100%', flex: fullShell ? '0 0 560px' : '1 1 auto',
+      background: '#141519', color: '#e5e7eb',
+      borderLeft: fullShell ? '1px solid rgba(148,163,184,0.18)' : 'none',
+    },
+  },
+    h('div', {
+      style: {
+        height: 36, padding: '0 12px', display: 'flex', alignItems: 'center', gap: 8,
+        borderBottom: '1px solid rgba(148,163,184,0.18)', fontSize: 12.5, fontWeight: 500,
+        background: '#191b20',
+      },
+    },
+      h('span', {
+        style: {
+          padding: '4px 10px', borderRadius: 6, background: 'rgba(148,163,184,0.14)',
+          color: '#f8fafc', fontSize: 12,
+        },
+      }, TitleComp ? h(TitleComp, { sessionId: 'session-chain-ho', t }) : 'Session Timeline'),
+    ),
+    h('div', { style: { flex: '1 1 auto', minHeight: 0 } },
+      PanelComp ? h(PanelComp, { sessionId: 'session-chain-ho', t }) : null,
+    ),
+  )
+
   const root = createRoot(document.getElementById('app'))
+  if (!fullShell) {
+    root.render(h('div', { style: { display: 'flex', height: '100vh', background: '#141519' } }, rightPane))
+    return
+  }
+
+  const sidebarItems = isZh
+    ? ['交接实现 M2 宏观信息流与微子图', '重构右侧边栏时间线架构', '实验分支：±3 跳窗口裁剪方案', '补齐无障碍键盘导航与对比度门禁', '排查 zstd 尾帧增量解码性能', '核对 8 语种词典占位符一致性']
+    : ['Handoff: implement M2 macro feed & micro DAG', 'Redesign right-sidebar timeline architecture', 'Fork experiment: ±3-hop focus windowing', 'Add keyboard navigation & WCAG contrast gates', 'Profile incremental zstd frame decoding', 'Audit 8-language locale placeholder parity']
+
   root.render(
-    h('div', { style: { display: 'flex', flexDirection: 'column', height: '100vh', background: '#141519', color: '#e5e7eb' } },
+    h('div', { style: { display: 'flex', height: '100vh', background: '#141519', color: '#e5e7eb' } },
+      // Left DSH workspace sidebar
       h('div', {
         style: {
-          height: 36, padding: '0 12px', display: 'flex', alignItems: 'center', gap: 8,
-          borderBottom: '1px solid rgba(148,163,184,0.18)', fontSize: 12.5, fontWeight: 500,
-          background: '#191b20',
+          width: 220, flex: '0 0 220px', background: '#17191e',
+          borderRight: '1px solid rgba(148,163,184,0.18)', padding: '12px 10px',
+          display: 'flex', flexDirection: 'column', gap: 10, boxSizing: 'border-box',
         },
       },
-        h('span', {
+        h('div', { style: { fontSize: 13, fontWeight: 600, color: '#f8fafc', padding: '0 4px' } }, 'DeepSeek Harness'),
+        h('div', {
           style: {
-            padding: '4px 10px', borderRadius: 6, background: 'rgba(148,163,184,0.14)',
-            color: '#f8fafc', fontSize: 12,
+            textAlign: 'center', padding: '6px 0', borderRadius: 8, fontSize: 12,
+            background: 'rgba(148,163,184,0.12)', border: '1px solid rgba(148,163,184,0.2)',
           },
-        }, TitleComp ? h(TitleComp, { sessionId: 'session-chain-ho', t }) : 'Session Timeline'),
+        }, isZh ? '+ 新会话' : '+ New Session'),
+        h('div', { style: { fontSize: 11, color: 'rgba(148,163,184,0.75)', padding: '4px 4px 0' } }, 'session-timeline'),
+        ...sidebarItems.map((title, idx) => h('div', {
+          key: title,
+          style: {
+            fontSize: 12, padding: '6px 8px', borderRadius: 6,
+            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            background: idx === 0 ? 'rgba(59,130,246,0.16)' : 'transparent',
+            color: idx === 0 ? '#f8fafc' : '#cbd5e1',
+          },
+        }, title)),
       ),
-      h('div', { style: { flex: '1 1 auto', minHeight: 0 } },
-        PanelComp ? h(PanelComp, { sessionId: 'session-chain-ho', t }) : null,
+      // Center DSH conversation pane
+      h('div', {
+        style: {
+          flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column',
+          background: '#111317', padding: '14px 20px', gap: 14, boxSizing: 'border-box',
+        },
+      },
+        h('div', { style: { fontSize: 14, fontWeight: 600, color: '#f8fafc', borderBottom: '1px solid rgba(148,163,184,0.16)', paddingBottom: 10 } },
+          sidebarItems[0],
+        ),
+        h('div', {
+          style: {
+            alignSelf: 'flex-end', maxWidth: '82%', padding: '10px 14px', borderRadius: 10,
+            background: 'rgba(59,130,246,0.16)', fontSize: 13, lineHeight: 1.55,
+          },
+        }, isZh
+          ? '请基于 M1 的血缘聚簇与子图引擎，完成宏观混合信息流与微观子图视图，并通过 CRAP 与 dryer 门禁。'
+          : 'Implement the Macro Mixed Feed and Micro Subgraph View on top of the M1 engines and pass both CRAP and dryer gates.'),
+        h('div', { style: { fontSize: 13, lineHeight: 1.65, color: '#d1d5db', display: 'flex', flexDirection: 'column', gap: 10 } },
+          h('div', { style: { fontWeight: 600, color: '#f8fafc' } }, isZh ? '已完成混合双模架构实现：' : 'Completed the hybrid two-mode architecture:'),
+          h('div', null, isZh
+            ? '1. 宏观层：O(V+E) 并查集血缘聚簇 + 可变高度虚拟滚动 + 顶部 24px 每日活动热力图时间轴。'
+            : '1. Macro layer: O(V+E) union-find clustering + variable-height virtual scrolling + 24px daily heatmap scrubber.'),
+          h('div', null, isZh
+            ? '2. 微观层：≤220px 分层 DAG 子图、贝塞尔连线、±3 跳焦点窗口与诚实轮次⇄后继双向桥接。'
+            : '2. Micro layer: ≤220px layered DAG, Bezier edges, ±3-hop focus windowing, and honest turn-to-successor bridging.'),
+          h('div', null, isZh
+            ? '3. 质量门禁：全量单测、CRAP < 10、dryer < 0.82 与 8 语种词典对齐全部通过。'
+            : '3. Quality gates: all unit tests, CRAP < 10, dryer < 0.82, and 8-language locale parity passed.'),
+        ),
+        h('div', {
+          style: {
+            marginTop: 'auto', padding: '10px 14px', borderRadius: 10, fontSize: 12.5,
+            color: 'rgba(148,163,184,0.75)', background: '#17191e',
+            border: '1px solid rgba(148,163,184,0.2)',
+          },
+        }, isZh ? '发送消息或键入 / 调用命令…' : 'Send a message or type / for commands…'),
       ),
+      rightPane,
     ),
   )
 }
@@ -413,6 +498,7 @@ function startServer(harnessJs, clientJs) {
     const url = new URL(req.url || '/', 'http://127.0.0.1')
     if (url.pathname === '/') {
       activeLang = url.searchParams.get('lang') === 'en' ? 'en' : 'zh'
+      const fullShell = url.searchParams.get('shell') === 'full'
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
       res.end(`<!doctype html>
 <html data-theme="dark">
@@ -438,7 +524,7 @@ function startServer(harnessJs, clientJs) {
   <div id="app"></div>
   <script src="/harness.js"></script>
   <script src="/client.js"></script>
-  <script>window.__mountTimeline(${JSON.stringify(activeLang)});</script>
+  <script>window.__mountTimeline(${JSON.stringify(activeLang)}, ${JSON.stringify(fullShell)});</script>
 </body>
 </html>`)
       return
@@ -499,8 +585,23 @@ function startServer(harnessJs, clientJs) {
 
 async function captureLocale(browser, port, lang, outDir) {
   mkdirSync(outDir, { recursive: true })
+  // 1. Overview: Full DSH 3-column desktop view (left sidebar + center chat + right timeline panel)
+  const fullCtx = await browser.newContext({
+    viewport: { width: 1360, height: 800 },
+    deviceScaleFactor: 2,
+    colorScheme: 'dark',
+  })
+  const fullPage = await fullCtx.newPage()
+  fullPage.on('pageerror', (err) => console.error(`[pageerror:${lang}]`, err.message))
+  await fullPage.goto(`http://127.0.0.1:${port}/?lang=${lang}&shell=full`, { waitUntil: 'networkidle' })
+  await fullPage.waitForSelector('[data-feed-id="session-chain-root"]')
+  await fullPage.waitForTimeout(250)
+  await fullPage.screenshot({ path: join(outDir, 'timeline-overview.png') })
+  await fullCtx.close()
+
+  // 2–4. Focused right-sidebar shots (580px wide so 3-column DAG & right-aligned filter popover fit cleanly)
   const ctx = await browser.newContext({
-    viewport: { width: 520, height: 740 },
+    viewport: { width: 580, height: 740 },
     deviceScaleFactor: 2,
     colorScheme: 'dark',
   })
@@ -510,9 +611,6 @@ async function captureLocale(browser, port, lang, outDir) {
   await page.goto(`http://127.0.0.1:${port}/?lang=${lang}`, { waitUntil: 'networkidle' })
   await page.waitForSelector('[data-feed-id="session-chain-root"]')
   await page.waitForTimeout(250)
-
-  // 1. Overview: Macro mixed feed + 24px daily heatmap
-  await page.screenshot({ path: join(outDir, 'timeline-overview.png') })
 
   // 2. Lineage: Drill into 4-node chain -> select root -> click turn 3 (exact fork bridge)
   await page.click('[data-feed-id="session-chain-root"]')

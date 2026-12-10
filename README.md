@@ -102,6 +102,7 @@ npm run build        # 需 DSH_CHECKOUT 指向 DSH 源码 checkout（见「开�
 |---|---|
 | **单击**血缘链卡片或单会话行 | 进入微观子图视图，查看拓扑、轮次条与完整对话 |
 | **双击**单会话行或子图节点 | 直接切换到该会话（跨工作区生效） |
+| **按住拖拽**会话到另一会话 | 建立手工衔接（悬浮卡片随橙色虚线箭头移动，支持反向拖拽按时间自动定向；拖入多会话链卡片悬停 220ms 原地展开成员节点供精准投递；松手未命中自动回弹归位） |
 | **点击**顶部热力图日期柱 | 宏观信息流立即滚动定位到该日期的首条会话/血缘链 |
 | **悬停 / 点击**轮次条按钮 | 切换该轮对话，并在上方子图中高亮对应后继节点与连线 |
 | **点击**子图中的出边 | 自动聚焦到触发该后继的父轮次 |
@@ -121,7 +122,7 @@ npm run build        # 需 DSH_CHECKOUT 指向 DSH 源码 checkout（见「开�
 - **边类别判定（0.1.1 起）**：fork 子代（自带 `inherited:true` end-seed 标记）的入边一律为**分支**（紫实线），即使父会话只有这一个后继；蓝实线仅保留给非 fork 的 handoff 链。
 - **原生 fork 血缘推断**：DSH v0.2.2-alpha.2 起普通 fork 不再写 `parentSession`，插件通过子代日志末位 `session/end-seed`（`inherited:true`）标记的继承前缀长度，在同工作区顶层会话间做 `(type,seq,time)` 前缀签名匹配，命中多条时取日志 `createdAt` 最早者；匹配不到不出边、不臆造。
 - **标签互斥**：「handoff」标签仅在会话实际调用过 handoff skill 或以非 fork 种子开场时显示；fork 子代即使 `isSeeded:true` 也不打 handoff 标签。
-- **手工衔接管理**：已存在的手工衔接在微观视图的血缘行中以橙色显示，并提供行内 `✕` 按钮随时断开。
+- **手工衔接管理**：支持在宏观信息流与微观子图中**按住拖拽**直接关联（含悬浮跟手卡片、方向自适应橙色虚线箭头、未命中平滑回弹，以及拖入多会话链卡片悬停原地展开成员节点）；已存在的手工衔接在微观视图的血缘行中以橙色显示，并提供行内 `✕` 按钮随时断开。
 
 ## 工作原理
 
@@ -215,7 +216,7 @@ npm test         # pretest 自动 build，再跑全部单测
 | `src/geometry/subgraph.ts` | 纯函数：局部 DAG 分层布局、贝塞尔边路径、±3 跳窗口裁剪与轮次⇄后继桥接 |
 | `src/geometry/virtual.ts` | 纯函数：可变高度虚拟滚动切片、日期偏移定位与工作区确定性配色 |
 | `src/geometry/tokens.ts` · `src/geometry/lineage.ts` | 纯函数：WCAG 2.1 明暗语义色板与合并血缘度数/分支语义 |
-| `src/client/index.ts` · `src/client/micro-view.ts` | UI：宏观信息流 + 热力图时间轴 + 微观子图视图与对话阅读 |
+| `src/client/index.ts` · `src/client/micro-view.ts` · `src/client/drag-link.ts` | UI：宏观信息流、热力图时间轴、微观子图视图、拖拽手工衔接与对话阅读 |
 | `src/client/shared.ts` · `src/client/styles.ts` · `src/client/locales.ts` | UI 基础设施：共享常量/定位工具、作用域样式与 8 语种词典 |
 | `test/*.test.mjs` | 单测（`node:test`，导入 `lib/` 构建产物） |
 
