@@ -74,12 +74,17 @@ import { NS, dictionaries, zh, type Translate } from './locales.js'
 const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
+/* Ambient React types for the unbundled client: the bundle externalizes react, so
+ * these aliases exist purely for type checking (erased at build time). */
+type ReactNode = import('react').ReactNode
+type FC<P> = import('react').FunctionComponent<P>
+
 const P = require('@deepseek-ai/dsh-client-ui-primitives') as {
-  Button: (props: Record<string, unknown>) => unknown
-  Tag: (props: { tone?: string; children?: unknown }) => unknown
-  IconBranchOutlineRegular: (props: { size?: number }) => unknown
+  Button: FC<Record<string, unknown>>
+  Tag: FC<{ tone?: string }>
+  IconBranchOutlineRegular: FC<{ size?: number }>
   /** The conversation's own Markdown renderer (settled mode): GFM + TeX, safe links, code fences. */
-  MarkdownText: (props: { text: string; labels: MarkdownLabelsView; streaming?: boolean }) => unknown
+  MarkdownText: FC<{ text: string; labels: MarkdownLabelsView; streaming?: boolean }>
 }
 
 /** Markdown chrome copy (fence toolbar + footnotes) the primitives renderer needs. */
@@ -205,7 +210,9 @@ interface ChatTargetSnapshot {
 }
 interface ConversationBindingFace {
   activate?: (view: string) => void
-  target?: (view: 'chat') => ProjectionFace & { getSnapshot: () => ChatTargetSnapshot | undefined }
+  /* Omit keeps the chat snapshot's own getSnapshot type from being shadowed by
+   * ProjectionFace's () => unknown member of the intersection. */
+  target?: (view: 'chat') => Omit<ProjectionFace, 'getSnapshot'> & { getSnapshot: () => ChatTargetSnapshot | undefined }
 }
 interface ConversationsFace {
   binding?: (id: string) => ConversationBindingFace | undefined
@@ -443,28 +450,28 @@ function shortId(id: string): string {
 }
 
 /* Empty-state legend widgets: link color swatches (solid/dashed), frame swatches, tag badges. */
-const legendLine = (color: string, dashed: boolean, label: string): unknown =>
+const legendLine = (color: string, dashed: boolean, label: string): ReactNode =>
   h('span', { key: label, style: { display: 'inline-flex', alignItems: 'center', gap: 6 } },
     h('span', { style: { display: 'inline-block', width: 22, height: 0, borderTop: '2px ' + (dashed ? 'dashed ' : 'solid ') + color } }),
     h('span', null, label))
-const legendFrame = (color: string, label: string, dashed = false): unknown =>
+const legendFrame = (color: string, label: string, dashed = false): ReactNode =>
   h('span', { key: label, style: { display: 'inline-flex', alignItems: 'center', gap: 6 } },
     h('span', { style: { display: 'inline-block', width: 11, height: 11, borderRadius: 3, border: '2px ' + (dashed ? 'dashed ' : 'solid ') + color, boxSizing: 'border-box' } }),
     h('span', null, label))
-const legendTag = (label: string): unknown =>
+const legendTag = (label: string): ReactNode =>
   h('span', { key: label, style: { display: 'inline-flex', alignItems: 'center', gap: 6 } },
     h(P.Tag, { tone: 'info' }, 'handoff'),
     h('span', null, label))
 /** One hint item: action → result. The arrow carries the relation; no group labels, no "=". */
-const legendItem = (action: string, meaning: string): unknown =>
+const legendItem = (action: string, meaning: string): ReactNode =>
   h('span', { key: action, style: { display: 'inline-flex', alignItems: 'baseline', gap: 4 } },
     h('span', { style: { color: AXIS } }, action),
     h('span', { style: { color: DIM } }, '→'),
     h('span', null, meaning))
 
 /** Render error boundary: shows the error text instead of a blank panel. */
-class PanelBoundary extends React.Component<{ children?: unknown }, { error: Error | null }> {
-  constructor(props: { children?: unknown }) {
+class PanelBoundary extends React.Component<{ children?: ReactNode }, { error: Error | null }> {
+  constructor(props: { children?: ReactNode }) {
     super(props)
     this.state = { error: null }
   }
@@ -473,7 +480,7 @@ class PanelBoundary extends React.Component<{ children?: unknown }, { error: Err
     return { error }
   }
 
-  render(): unknown {
+  render(): ReactNode {
     if (this.state.error !== null) {
       return h('div', { style: { color: 'var(--dsw-alias-state-error-primary)', fontSize: 12.5, padding: 12 } },
         T('state.renderFailed', { message: String(this.state.error.message ?? this.state.error) }))
@@ -482,7 +489,7 @@ class PanelBoundary extends React.Component<{ children?: unknown }, { error: Err
   }
 }
 
-function PanelBody(props: { sessionId?: string; openSession: (id: string) => void; t?: Translate; ctx?: Ctx }): unknown {
+function PanelBody(props: { sessionId?: string; openSession: (id: string) => void; t?: Translate; ctx?: Ctx }): ReactNode {
   const { sessionId, openSession, ctx } = props
   const t: Translate = props.t ?? T
   /* Markdown renderer labels: identity-stable per locale revision (memo deps [t]). */
@@ -661,7 +668,8 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
    * others are fetched on demand (/turns&turn=N, cached in fetchedTurns). When the last turn is itself a
    * handoff turn, one bar carries both meanings and is not shown twice. */
   /** One turn's dialog; clipped/reasoning markers arrive as flags so the client renders them in the active language. */
-  interface TurnView { user: string; assistant: string; at: number; userClipped?: boolean; assistantClipped?: boolean; assistantReasoning?: boolean }
+  /** seq mirrors the host's TurnDialog: the turn's first user-message event seq (jump anchor, -1 when absent). */
+  interface TurnView { user: string; assistant: string; at: number; seq: number; userClipped?: boolean; assistantClipped?: boolean; assistantReasoning?: boolean }
   interface HandoffTurnView extends TurnView { turn: number }
   const wheelPageAt = useRef(0)
   const [selTurn, setSelTurn] = useState<number>(1)
@@ -939,7 +947,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
    * and archived sessions (dashed frames); only the genuinely invisible unreadable-log count
    * surfaces as a dim warning. */
 
-  const nodeCard = (n: SNode): unknown => {
+  const nodeCard = (n: SNode): ReactNode => {
     const i = (lanesLayout !== null ? (lanesLayout.colOf.get(n.id) ?? 0) : (layout.colOf.get(n.id) ?? 0))
     const top = lanesLayout !== null ? laneNodeTop(lanesLayout, n.id) : nodeTop(layout, n.id)
     const isDragSrc = drag !== null && drag.moved && drag.from === n.id
@@ -1047,7 +1055,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
     depthMap: Map<string, number>,
     axisYv: number,
     keyPrefix: string,
-  ): unknown[] => {
+  ): ReactNode[] => {
     const groups = new Map<string, { top: number; near: number; far: number; depth: number }[]>()
     for (const n of laneNodes) {
       const up = (sideMap.get(n.id) ?? 'up') !== 'down'
@@ -1058,7 +1066,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
       list.push({ top, near: up ? top + NODE_H : top, far: up ? top : top + NODE_H, depth })
       groups.set(key, list)
     }
-    const lines: unknown[] = []
+    const lines: ReactNode[] = []
     let fi = 0
     for (const [key, list] of groups) {
       const cx = Number(key.split('|')[0]) * SPACING + SPACING / 2
@@ -1079,7 +1087,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
   }
 
   /* Single-fishbone SVG children (single-workspace view — geometry unchanged). */
-  const singleSvgChildren = (): unknown[] => [
+  const singleSvgChildren = (): ReactNode[] => [
     /* Main axis: central horizontal line + end arrow (pointing left when newest-first, arrow at the far left). */
     h('line', {
       x1: newestFirst ? layout.innerW - 8 : 8, y1: axisY,
@@ -1149,7 +1157,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
   /* Lane-stack SVG children (all-workspaces view): shared date gridlines + canvas-top
    * labels (consistent ticks across lanes), one fishbone lane per workspace (label +
    * axis + spurs), edges routed within the endpoints' own lane, drag ghost. */
-  const lanesSvgChildren = (): unknown[] => {
+  const lanesSvgChildren = (): ReactNode[] => {
     const L = lanesLayout
     if (L === null) return []
     return [
@@ -1514,7 +1522,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
            * row. Branch marking follows the merged out-degree (parent successors ≥ 2). Root stays
            * silent. */
           (() => {
-            const inItems: unknown[] = []
+            const inItems: ReactNode[] = []
             if (sel.parent !== null) {
               if (byId.has(sel.parent)) {
                 inItems.push(h('span', { key: 'nat', style: { display: 'inline-flex', alignItems: 'center', gap: 4 } },
@@ -1543,17 +1551,20 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
             if (sel.forkMarkerSeq !== null && sel.parent === null) {
               inItems.push(h('span', { key: 'forkmiss', style: { color: DIM } }, t('detail.forkSourceMissing')))
             }
-            const outItems = selOut.map((o, i) => h('span', { key: 'out-' + String(i), style: { display: 'inline-flex', alignItems: 'center', gap: 4 } },
-              h('span', { style: { color: DIM } }, '→'),
-              h('span', { style: o.manual ? { color: MANUAL } : undefined }, titleOf(o.id)),
-              o.branch ? h('span', { style: { color: BRANCH } }, '⑂') : null,
-              o.unlink !== null
-                ? h(P.Button, {
-                    variant: 'ghost', size: 'sm', disabled: busy, title: t('link.disconnectTitle'),
-                    onClick: () => { void act('unlink', o.unlink.from, o.unlink.to) },
-                  }, t('link.disconnect'))
-                : null))
-            const row = (list: unknown[]): unknown =>
+            const outItems = selOut.map((o, i) => {
+              const un = o.unlink
+              return h('span', { key: 'out-' + String(i), style: { display: 'inline-flex', alignItems: 'center', gap: 4 } },
+                h('span', { style: { color: DIM } }, '→'),
+                h('span', { style: o.manual ? { color: MANUAL } : undefined }, titleOf(o.id)),
+                o.branch ? h('span', { style: { color: BRANCH } }, '⑂') : null,
+                un !== null
+                  ? h(P.Button, {
+                      variant: 'ghost', size: 'sm', disabled: busy, title: t('link.disconnectTitle'),
+                      onClick: () => { void act('unlink', un.from, un.to) },
+                    }, t('link.disconnect'))
+                  : null)
+            })
+            const row = (list: ReactNode[]): ReactNode =>
               list.length > 0
                 ? h('div', { style: { fontSize: 12, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 12px' } }, list)
                 : null
@@ -1727,7 +1738,7 @@ export function apply(ctx: Ctx): void {
       ctx.uiWorkspace?.openSession(id)
     } catch { /* silent when the service is missing (only this panel is affected) */ }
   }
-  const Panel = (props: { sessionId?: string; t?: Translate }): unknown =>
+  const Panel = (props: { sessionId?: string; t?: Translate }): ReactNode =>
     h(PanelBoundary, null, h(PanelBody, { sessionId: props.sessionId, openSession, ctx, t: props.t ?? T }))
 
   // Part 1: tab type (guide entry card; clicking it = openTab('session-timeline'))
