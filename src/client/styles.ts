@@ -52,6 +52,22 @@ export const PANEL_CSS = `
   justify-content: center;
 }
 
+[data-st-root] .st-feed-item {
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+[data-st-root] .st-feed-item:hover {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, 0.08));
+}
+
+[data-st-root] .st-dag-node {
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+[data-st-root] .st-dag-node:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-st-root],
   [data-st-root] * {

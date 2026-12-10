@@ -151,6 +151,16 @@ export const zh = {
   'markdown.wrap': '换行',
   'markdown.unwrap': '不换行',
   'markdown.footnotes': '脚注',
+  /* M2 信息流 + 微观子图 */
+  'feed.empty': '暂无会话',
+  'feed.chainCount': '{count} 会话',
+  'feed.branchCount': '{count} 分支',
+  'micro.back': '返回时间线',
+  'micro.windowed': '仅显示附近 ±3 跳（共 {total} 个节点）',
+  'micro.exactBridge': '第 {turn} 轮 → {target}',
+  'micro.ambiguousBridge': '第 {turn} 轮触发（对应候选后继高亮）',
+  'micro.expandTurn': '展开',
+  'micro.collapseTurn': '收起',
 } as const
 
 /** English dictionary. */
@@ -264,6 +274,15 @@ export const en = {
   'markdown.wrap': 'Wrap',
   'markdown.unwrap': 'No wrap',
   'markdown.footnotes': 'Footnotes',
+  'feed.empty': 'No sessions',
+  'feed.chainCount': '{count} sessions',
+  'feed.branchCount': '{count} branches',
+  'micro.back': 'All sessions',
+  'micro.windowed': 'Showing ±3 hops ({total} total)',
+  'micro.exactBridge': 'Turn {turn} → {target}',
+  'micro.ambiguousBridge': 'Triggered at turn {turn} (candidate successors highlighted)',
+  'micro.expandTurn': 'Expand',
+  'micro.collapseTurn': 'Collapse',
 }
 
 /** 日本語辞書。 */
@@ -377,6 +396,15 @@ export const ja = {
   'markdown.wrap': '折り返し',
   'markdown.unwrap': '折り返さない',
   'markdown.footnotes': '脚注',
+  'feed.empty': 'セッションがありません',
+  'feed.chainCount': '{count} セッション',
+  'feed.branchCount': '{count} 分岐',
+  'micro.back': 'タイムラインに戻る',
+  'micro.windowed': '前後 ±3 ホップを表示（全 {total} ノード）',
+  'micro.exactBridge': '第 {turn} ターン → {target}',
+  'micro.ambiguousBridge': '第 {turn} ターンで発火（候補の後続を強調表示）',
+  'micro.expandTurn': '展開',
+  'micro.collapseTurn': '折りたたむ',
 }
 
 /** Diccionario en español. */
@@ -490,6 +518,15 @@ export const es = {
   'markdown.wrap': 'Ajustar',
   'markdown.unwrap': 'Sin ajuste',
   'markdown.footnotes': 'Notas al pie',
+  'feed.empty': 'Sin sesiones',
+  'feed.chainCount': '{count} sesiones',
+  'feed.branchCount': '{count} ramas',
+  'micro.back': 'Todas las sesiones',
+  'micro.windowed': 'Mostrando ±3 saltos ({total} en total)',
+  'micro.exactBridge': 'Turno {turn} → {target}',
+  'micro.ambiguousBridge': 'Activado en el turno {turn} (sucesores candidatos resaltados)',
+  'micro.expandTurn': 'Expandir',
+  'micro.collapseTurn': 'Contraer',
 }
 
 /** Dictionnaire en français. */
@@ -603,6 +640,15 @@ export const fr = {
   'markdown.wrap': 'Retour à la ligne',
   'markdown.unwrap': 'Sans retour',
   'markdown.footnotes': 'Notes de bas de page',
+  'feed.empty': 'Aucune session',
+  'feed.chainCount': '{count} sessions',
+  'feed.branchCount': '{count} branches',
+  'micro.back': 'Toutes les sessions',
+  'micro.windowed': 'Affichage ±3 sauts ({total} au total)',
+  'micro.exactBridge': 'Tour {turn} → {target}',
+  'micro.ambiguousBridge': 'Déclenché au tour {turn} (successeurs candidats mis en évidence)',
+  'micro.expandTurn': 'Déplier',
+  'micro.collapseTurn': 'Replier',
 }
 
 /** Deutsches Wörterbuch. */
@@ -716,6 +762,15 @@ export const de = {
   'markdown.wrap': 'Umbruch',
   'markdown.unwrap': 'Kein Umbruch',
   'markdown.footnotes': 'Fußnoten',
+  'feed.empty': 'Keine Sitzungen',
+  'feed.chainCount': '{count} Sitzungen',
+  'feed.branchCount': '{count} Zweige',
+  'micro.back': 'Alle Sitzungen',
+  'micro.windowed': 'Zeige ±3 Hops ({total} gesamt)',
+  'micro.exactBridge': 'Zug {turn} → {target}',
+  'micro.ambiguousBridge': 'Ausgelöst in Zug {turn} (mögliche Nachfolger hervorgehoben)',
+  'micro.expandTurn': 'Ausklappen',
+  'micro.collapseTurn': 'Einklappen',
 }
 
 /* eslint-disable @typescript-eslint/comma-dangle -- 配平由测试守卫，风格从简 */
@@ -830,6 +885,15 @@ export const ru = {
   'markdown.wrap': 'Перенос',
   'markdown.unwrap': 'Без переноса',
   'markdown.footnotes': 'Сноски',
+  'feed.empty': 'Нет сессий',
+  'feed.chainCount': '{count} сессий',
+  'feed.branchCount': '{count} ветвей',
+  'micro.back': 'Ко всем сессиям',
+  'micro.windowed': 'Показано ±3 шага (всего {total})',
+  'micro.exactBridge': 'Ход {turn} → {target}',
+  'micro.ambiguousBridge': 'Вызвано на ходе {turn} (подсвечены возможные потомки)',
+  'micro.expandTurn': 'Развернуть',
+  'micro.collapseTurn': 'Свернуть',
 }
 
 /** Dicionário em português. */
@@ -943,6 +1007,15 @@ export const pt = {
   'markdown.wrap': 'Quebrar',
   'markdown.unwrap': 'Sem quebra',
   'markdown.footnotes': 'Notas de rodapé',
+  'feed.empty': 'Nenhuma sessão',
+  'feed.chainCount': '{count} sessões',
+  'feed.branchCount': '{count} ramos',
+  'micro.back': 'Todas as sessões',
+  'micro.windowed': 'Mostrando ±3 saltos ({total} no total)',
+  'micro.exactBridge': 'Turno {turn} → {target}',
+  'micro.ambiguousBridge': 'Acionado no turno {turn} (sucessores candidatos destacados)',
+  'micro.expandTurn': 'Expandir',
+  'micro.collapseTurn': 'Recolher',
 }
 
 /** 语种 → 词典（client 注册用；zh 键位为基准）。 */
