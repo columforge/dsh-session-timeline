@@ -634,7 +634,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
               flex: '1 1 auto',
               minHeight: 0,
               overflowY: 'auto',
-              paddingRight: 2,
+              paddingRight: 8,
             },
           },
           feed.items.length === 0

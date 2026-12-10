@@ -603,7 +603,8 @@ export function MicroView(props: MicroViewProps): ReactNode {
         ? h('div', {
             title: t('turns.contentHint'),
             style: {
-              maxHeight: 220,
+              flex: '1 1 auto',
+              minHeight: 120,
               overflowY: 'auto',
               fontSize: 12,
               lineHeight: 1.45,
