@@ -15,6 +15,8 @@
  * ⚠️ client must export const inject; slots.register requires a name field.
  */
 import { buildChainFeed, dayKeyOf, type ChainGroup } from '../geometry/chains.js'
+import { displayKind, lineageDegrees } from '../geometry/lineage.js'
+import { computeSubgraphLayout } from '../geometry/subgraph.js'
 import { bucketAccent, computeVirtualSlice, offsetOfIndex } from '../geometry/virtual.js'
 import { NS, dictionaries, zh, type Translate } from './locales.js'
 import { MicroView } from './micro-view.js'
@@ -53,7 +55,7 @@ const BUILD_POLL_MS = 1000
 const TAB_ID = '@columforge/session-timeline'
 const TAB_KIND = 'session-timeline'
 
-const CHAIN_ROW_H = 82
+const CHAIN_ROW_H = 86
 const SINGLE_ROW_H = 44
 
 function interpolate(template: string, params?: Record<string, unknown>): string {
@@ -221,23 +223,79 @@ class PanelBoundary extends React.Component<{ children?: ReactNode }, { error: E
   }
 }
 
-/** Compact inline SVG preview of a chain's shape (up to 7 nodes). */
+/** Compact inline SVG preview mirroring the real layered DAG topology & edge kinds (up to 8 nodes). */
 function miniChainSvg(group: ChainGroup<SNode>): ReactNode {
-  const sample = group.nodes.slice(0, 7)
-  const w = Math.max(44, sample.length * 18)
-  return h('svg', { width: w, height: 16, style: { flex: '0 0 auto', display: 'block' } },
-    h('line', {
-      x1: 8, y1: 8, x2: w - 8, y2: 8,
-      stroke: group.branchCount > 0 ? BRANCH : ACCENT,
-      strokeWidth: 1.5, opacity: 0.7,
+  const mini = computeSubgraphLayout(group.nodes, group.edges, group.manualLinks, group.head.id, 8)
+  const degree = lineageDegrees(group.edges, group.manualLinks)
+  const byId = new Map(group.nodes.map((n) => [n.id, n]))
+  const forkChild = (id: string): boolean => byId.get(id)?.forkMarkerSeq != null
+
+  const colCounts = new Map<number, number>()
+  let maxLayer = 0
+  for (const box of mini.boxById.values()) {
+    if (box.layer > maxLayer) maxLayer = box.layer
+    colCounts.set(box.layer, (colCounts.get(box.layer) ?? 0) + 1)
+  }
+
+  const H = 24
+  const PAD_X = 7
+  const STEP_X = 20
+  const posOf = new Map<string, { x: number; y: number }>()
+  for (const box of mini.boxById.values()) {
+    const count = colCounts.get(box.layer) ?? 1
+    const y = count <= 1 ? H / 2 : 5 + (box.row / (count - 1)) * (H - 10)
+    posOf.set(box.id, { x: PAD_X + box.layer * STEP_X, y })
+  }
+
+  const curve = (a: { x: number; y: number }, b: { x: number; y: number }): string => {
+    const mx = (a.x + b.x) / 2
+    return `M ${a.x} ${a.y} C ${mx} ${a.y}, ${mx} ${b.y}, ${b.x} ${b.y}`
+  }
+
+  const w = Math.max(44, PAD_X * 2 + maxLayer * STEP_X + (mini.windowed ? 12 : 0))
+  return h('svg', { width: w, height: H, style: { flex: '0 0 auto', display: 'block' } },
+    ...mini.edges.map((e, i) => {
+      const a = posOf.get(e.from)
+      const b = posOf.get(e.to)
+      if (a === undefined || b === undefined) return null
+      const color = displayKind(e, degree, forkChild) === 'branch' ? BRANCH : ACCENT
+      return h('path', {
+        key: 'me-' + String(i),
+        d: curve(a, b),
+        fill: 'none',
+        stroke: color,
+        strokeWidth: 1.5,
+        opacity: 0.85,
+      })
     }),
-    ...sample.map((n, idx) => h('circle', {
-      key: n.id,
-      cx: 8 + idx * 18,
-      cy: 8,
-      r: idx === 0 || idx === sample.length - 1 ? 3.5 : 2.6,
-      fill: n.handoffUsed || n.seeded ? LAST_NUDGE : ACCENT,
-    })),
+    ...mini.manualLinks.map((l, i) => {
+      const a = posOf.get(l.from)
+      const b = posOf.get(l.to)
+      if (a === undefined || b === undefined) return null
+      return h('path', {
+        key: 'mm-' + String(i),
+        d: curve(a, b),
+        fill: 'none',
+        stroke: MANUAL,
+        strokeWidth: 1.5,
+        strokeDasharray: '3 2',
+        opacity: 0.9,
+      })
+    }),
+    ...mini.nodes.map((n) => {
+      const p = posOf.get(n.id)
+      if (p === undefined) return null
+      return h('circle', {
+        key: n.id,
+        cx: p.x,
+        cy: p.y,
+        r: 3,
+        fill: n.handoffUsed || n.seeded ? LAST_NUDGE : ACCENT,
+      })
+    }),
+    mini.windowed
+      ? h('text', { x: w - 10, y: H / 2 + 3, fontSize: 10, fill: DIM, fontFamily: MONO }, '…')
+      : null,
   )
 }
 
@@ -662,7 +720,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                       tabIndex: 0,
                       onClick: (): void => enterMicro(group),
                       style: {
-                        height: 74,
+                        height: 78,
                         marginBottom: 8,
                         boxSizing: 'border-box',
                         padding: '8px 10px',

@@ -7,53 +7,53 @@
 
 English | [中文](README.md)
 
-**A DSH (DeepSeek Harness) plugin that draws every session of a workspace onto one fishbone timeline.**
-Handoff lineage, fork branches and manual links in one picture; double-click any node to jump straight to that session. Read-only over session logs — install and go.
+**A DSH (DeepSeek Harness) right-sidebar plugin: Macro Mixed Timeline Feed ⇄ Micro Local Subgraph View.**
+Purpose-built for narrow sidebars — scan a workspace's sessions via a daily activity heatmap scrubber and virtualized mixed feed, then drill into any lineage chain for a compact layered DAG, an honest turn-to-successor bridge, and full turn-by-turn dialog inspection. Read-only over session logs — install and go.
 
-![Session timeline overview](docs/images/en/timeline-overview.png)
+![Macro mixed timeline feed and daily activity heatmap](docs/images/en/timeline-overview.png)
 
-Once a workspace accumulates sessions, the sidebar list cannot answer questions like: which session did this one hand off from, which one was it forked from, and which session called handoff but never got a successor? session-timeline reads the DSH session logs directly, lays the workspace's top-level sessions out on a fishbone ordered by time, and draws the lineage edges.
+Once a workspace accumulates sessions, a flat sidebar list cannot answer questions like: which session did this one hand off from, which turn was it forked from, and which session called handoff without a successor? session-timeline reads DSH session logs directly, clusters connected lineage chains into summary cards alongside compact standalone rows, and lets you drill into a focused local subgraph on click.
 
 [Highlights](#highlights) · [Features](#features) · [Installation](#installation) · [Usage](#usage) · [How it works](#how-it-works) · [Performance](#performance) · [Configuration](#configuration) · [Version support](#dsh-version-support) · [Data and privacy](#data-and-privacy) · [API](#api) · [Development](#development)
 
 ## Highlights
 
-**Lineage at a glance.** Handoff chains, fork branches and manual links are drawn as edges — orthogonal, obstacle-avoiding routes that never cross a session box. A fork's source is inferred from its inherited-prefix signature; no match means no edge, nothing is invented.
+**Macro mixed feed + daily heatmap scrubber.** Connected handoff, fork, and manual-link components cluster into chain cards (with an inline SVG mini-preview, session count, and `⑂` branch badge), while standalone sessions stay crisp single-line rows — all inside a variable-height virtualized scroll list. A 24px daily activity heatmap at the top shows session intensity by day and jumps straight to any date on click.
 
-![Lineage edges: dashed orange for manual links, solid purple for fork branches](docs/images/en/timeline-lineage.png)
+**Drill into a focused local subgraph.** Click any chain card or session row to open a compact layered DAG (≤220px height, Bezier edges; large chains with >15 nodes automatically window to ±3 hops around the focused node). Returning via the breadcrumb (`← All sessions`) or `Esc` restores your exact scroll offset and focused feed item.
 
-*Dashed orange = manual link, solid purple = fork branch; "handoff" and "fork" are session tags.*
+![Micro layered DAG subgraph and lineage edges](docs/images/en/timeline-lineage.png)
 
-**All workspaces, one time scale.** One fishbone per workspace, stacked vertically. The same column sits at the same x in every lane, so timelines can be compared across workspaces; lanes collapse and filter.
+*Micro subgraph view: solid blue = handoff chain, solid purple = fork branch, dashed orange = manual link.*
 
-![Lane filter: check which workspaces stay on the canvas](docs/images/en/timeline-lane-filter.png)
+**Honest turn-to-successor bidirectional bridge.** The detail pane below the DAG provides a horizontal turn strip (≥24×24px hit targets), `MarkdownText` rendering matching the main conversation, live `turnOutline` refresh, and **Locate** jump:
+- Native **fork** children map deterministically to their exact parent turn via `forkMarkerSeq` against `turnSeqs`;
+- Unambiguous 1:1 native **handoffs** map directly;
+- Multi-to-multi handoffs and manual links highlight candidate sets without fabricating 1:1 edges.
 
-*"Lane filter": check which of all workspaces stay on the canvas — one fishbone each, on one shared time scale.*
+![Detail pane turn strip, bidirectional bridge, and Markdown dialog](docs/images/en/timeline-detail.png)
 
-**Click a node, read the whole session.** The detail pane lists the lineage, the handoff calls and a strip of turn bars. Click any turn to read it in full, hit "Locate" to scroll the conversation to that turn, or "Switch to this session" to open it.
+**All-workspaces view & keyboard-first accessibility.** In **All workspaces** mode, each feed item carries a deterministic 3px workspace color bar with a workspace filter popover. Panel-scoped keyboard navigation (`↑`/`↓`/`Enter`/`Esc`) never hijacks global host shortcuts, paired with WCAG 2.1 light/dark contrast tokens, `:focus-visible` focus rings, and `prefers-reduced-motion` / `prefers-reduced-transparency` support.
 
-![Detail pane and turn strip](docs/images/en/timeline-detail.png)
+![All-workspaces unified feed and workspace filter](docs/images/en/timeline-lane-filter.png)
 
-*Detail pane of a selected node: lineage row, turn strip, "Locate" and "Switch to this session".*
-
-**Opens without waiting.** A persistent index, decoding of appended zstd frames only, and index builds on worker threads. The first open after a host restart returns a skeleton right away (measured on one machine: 36 ms for the largest workspace, 0.37 s for all workspaces) and no longer blocks the DSH host.
-
-**Read-only, nothing uploaded.** It reads session logs and the workspace registry only — never modifies session storage, never uploads data.
+**Opens without waiting, read-only, nothing uploaded.** Persistent index + appended-frame-only zstd decoding + worker-thread background builds return a skeleton immediately after a host restart (measured on one machine: 36 ms for the largest workspace, 0.37 s for all workspaces). Never modifies session storage or uploads data.
 
 ## Features
 
 | Capability | Description |
 |---|---|
-| Fishbone timeline | Central horizontal spine with date ticks; session nodes alternate above and below it, each on a rib |
-| Lineage visualization | Solid blue = handoff chain (single child, child not a fork); solid purple = branch (parent shows a `⑂N` fan-out badge, or the child is a fork — a fork is always a branch, whatever the fan-out); dashed orange = manual link |
-| Manual links | Drag between nodes to record "this session continued from that one"; semantics are merged with native lineage |
-| Handoff hints | Purple frame = called the handoff skill and has no predecessor (predecessor pending); gold frame = a handoff call occurred and there is no successor (successor pending) |
-| Archived sessions | Header switch between **Show all sessions** (default; archived boxes dashed and tagged) and **Hide archived sessions**; archive state comes from the workspace registry's archive set |
-| Detail pane + turn strip | Click a node for its details; a strip of turn bars pages through the whole conversation (assistant replies use the same Markdown renderer as the conversation view); turns that called handoff are highlighted in gold |
-| Workspace switch | Header dropdown switches the session bucket; the current session's workspace shows by name; **All workspaces** draws every workspace onto one canvas (one timeline per workspace on a shared scale, nodes tagged with their workspace); the tab title shows the live top-level session count |
-| One-click jump | Double-click a node (or the detail-pane button) to switch to that session, across workspaces |
-| Locate in conversation | "Locate" in the detail pane switches the conversation to that session and scrolls to the selected turn — works for any session (the current session uses the turn/start seq of the turnOutline projection; other sessions use the user-message seq from `/turns` through the official `loadThrough`) |
-| UI language | Follows the language configured in DSH (中文 / English / 日本語 / Español / Français / Deutsch / Русский / Português), switching live |
+| Macro mixed feed | Lineage chain cards (mini SVG preview + session count + `⑂` branch count) mixed with compact standalone session rows in a variable-height virtualized scroll list |
+| Daily heatmap scrubber | Top 24px daily activity bars (height & opacity scaled by daily volume); live date indicator tracks hover or scroll position; click any bar to jump to that day |
+| Micro layered DAG | Click any item to inspect its local subgraph (≤220px height, Bezier curves, double-click any node to switch sessions); >15-node chains window to ±3 hops around focus |
+| Lineage visualization | Solid blue = handoff chain (non-fork single child); solid purple = branch (fan-out or any fork child — forks always render as branches); dashed orange = manual link |
+| Handoff pending hints | Purple frame = called the handoff skill with no predecessor (awaiting parent); gold frame = invoked handoff with no successor (awaiting child) |
+| Turn-to-successor bridge | Hover or click a turn button to highlight linked successors and edges in the DAG; click an outgoing edge to focus its triggering turn (exact for forks & 1:1 handoffs, set highlight for ambiguous pairs) |
+| Detail pane & Locate | Collapsible `MarkdownText` dialog reader with live `turnOutline` updates; **Locate** switches to the session and pages history via official `loadThrough` to the selected turn |
+| Workspace switch & filter | Switch to a specific workspace or **All workspaces** (3px deterministic workspace color bars + filter popover); tab title shares the `/list` snapshot cache to avoid duplicate polling |
+| Archived sessions | Header switch between **Show all sessions** (default; dashed border on archived items) and **Hide archived sessions**, read from the workspace registry's archive set |
+| Keyboard & accessibility | Panel-scoped `↑`/`↓`, `Enter` to drill in, `Esc` to return with exact scroll & focus restoration; WCAG 2.1 contrast tokens and reduced-motion/transparency compliance |
+| UI language | Follows DSH's configured language live (中文 / English / 日本語 / Español / Français / Deutsch / Русский / Português) |
 
 ## Installation
 
@@ -63,7 +63,7 @@ Prerequisite: DSH (DeepSeek Harness ≥ v0.1.3-alpha.1) installed and running; s
 dsh plugin --profile web add @columforge/session-timeline
 ```
 
-Or enter the package name `@columforge/session-timeline` under "Add plugin" on the DSH Plugins page. Once installed, the right sidebar gains a **Session Timeline** tab.
+Or enter `@columforge/session-timeline` under **Add plugin** on the DSH Plugins page. Once installed, the right sidebar gains a **Session Timeline** tab.
 
 <details>
 <summary>Other ways to install</summary>
@@ -74,13 +74,13 @@ Or enter the package name `@columforge/session-timeline` under "Add plugin" on t
 https://columforge.github.io/dsh-session-timeline/market-index.json
 ```
 
-**git source (backup channel)** — command-line install; `<commit>` is the commit the version tag points to (e.g. `v0.1.4`):
+**git source (backup channel)** — command-line install; `<commit>` is the commit the version tag points to (e.g. `v0.2.0`):
 
 ```bash
 dsh plugin --profile web add "git+https://github.com/columforge/dsh-session-timeline.git#<commit>"
 ```
 
-**Release tarball** — download the `.tgz` from [GitHub Releases](https://github.com/columforge/dsh-session-timeline/releases), extract it, and enter the **local path of the extracted directory** under "Add plugin".
+**Release tarball** — download the `.tgz` from [GitHub Releases](https://github.com/columforge/dsh-session-timeline/releases), extract it, and enter the **local path of the extracted directory** under **Add plugin**.
 
 **Build from source** (developers):
 
@@ -90,7 +90,7 @@ cd dsh-session-timeline
 npm run build        # needs DSH_CHECKOUT pointing at a DSH source checkout (see "Development")
 ```
 
-Then enter this directory as the local path under "Add plugin".
+Then enter this directory as the local path under **Add plugin**.
 
 </details>
 
@@ -100,60 +100,28 @@ Then enter this directory as the local path under "Add plugin".
 
 | Action | Effect |
 |---|---|
-| **Double-click** a node | Switch to that session (across workspaces) |
-| **Drag** a node onto another | Create a manual link |
-| **Click** a node | Open the detail pane: lineage, handoff calls, turn strip |
-| Left-drag on empty canvas | Pan |
-| `− N% +`, top-left | Zoom (±10% steps, 10%–300%, anchored at the viewport center; click N% to reset to 100%) |
-| Click a lane name (`▸`/`▾` prefix) | Collapse / expand that workspace |
+| **Click** a chain card or session row | Enter Micro Subgraph View to inspect the DAG, turn strip, and dialog |
+| **Double-click** a session row or DAG node | Switch straight to that session (works across workspaces) |
+| **Click** a day bar in the top heatmap | Scroll the Macro Feed directly to the first item on that date |
+| **Hover / click** a turn button | Inspect that turn's dialog and highlight linked successors/edges in the DAG |
+| **Click** an outgoing edge in the DAG | Focus the parent turn that triggered that successor |
+| **`↑` / `↓` / `Enter` inside the panel** | Move focus through the Macro Feed and drill into the focused item |
+| **Click `← All sessions` or press `Esc`** | Return to the Macro Feed with exact scroll position and focus restored |
 
-### Time semantics
+### Views and filters
 
-- **Timeline position / axis ticks / node time = last activity time** (`lastAt`)
-- **Creation time = time of the first real user message** (shown in the detail pane only); when the two differ, the pane marks "log created" to flag shell sessions opened long before real use
-
-### Canvas and views
-
-**Wheel**: native browser scrolling (vertical/horizontal); the panel does not intercept it. Ctrl+wheel = browser zoom.
-
-#### All workspaces on one canvas
-
-- The workspace dropdown gains "**All workspaces**": one fishbone lane per workspace, stacked vertically; all lanes share ONE horizontal scale — the same column maps to the same x in every lane, and vertical date gridlines align across lanes for cross-workspace comparison
-- Lane order follows the current sort and direction (by default the lane with the newest session sits on top); each lane is labeled with its workspace name + session count, and node cards still carry the workspace tag
-- Lineage (native handoff/branch, manual links) never crosses workspaces; edges route within their own lane; in the all-workspaces view a manual drag only links two sessions of the same workspace — cross-workspace pairs are rejected with a localized error (`crossWorkspace`)
-- **Lane collapse**: click a lane name to collapse/expand it; a collapsed lane is a slim label-only band and its sessions stay out of the shared scale
-- **Lane filter**: the header "Lane filter" picker checks which workspaces to show (All / None / Only current workspace); hidden lanes drop off the canvas and the tab-title count entirely
-- The tab-title count follows the current view (single workspace / all)
-
-#### Ordering and direction
-
-- Sort key dropdown: **by creation time (default) / by last activity**
-- Direction: **newest-first (default) / oldest-first**; newest-first puts the spine arrow on the left end
-
-#### Archived sessions
-
-- Header dropdown: **show all sessions (default) / hide archived sessions**; archive state comes from the workspace registry's archive set (what the DSH sidebar "archive" action writes)
-- Show-all mode draws archived session boxes with **dashed borders** (see the color key below the canvas); hide mode removes them from the timeline (edges touching them drop out too)
-- The tab-title count follows the selected mode
+- **Workspace selector**: follows the current session's workspace by default (labeled by workspace name), or switches to any other workspace / **All workspaces** (items show a 3px workspace accent bar and can be filtered via the header popover).
+- **Sort & direction**: sort by **Last activity (default)** or **Creation time**, ordered **Newest first (default)** or **Oldest first**.
+- **Archived sessions**: toggle **Show all sessions (default; dashed border)** or **Hide archived sessions**; the tab-title count always matches what is visible.
 
 ### Lineage rules
 
-- **Nodes** = top-level sessions of the workspace (`session-` prefix; subagent sessions are not drawn)
-- **Independent sessions** sit on the fishbone layer; **handoff-chain children** stack outward in lineage-depth rows, and branch children fan out beside their parent
-- Edges use **orthogonal obstacle-avoiding routing** (A* with a congestion cost that spreads parallel wires) — never diagonal, never through a session box
-- **Lineage = native edges ∪ manual edges**: in/out degree, `⑂N` badges, branch detection and the detail-pane arrow rows are all computed over the merged chain — once a parent with a native single child gains a manual successor, the single-child edge also renders as a purple branch
-- **Edge class follows the child's physical lineage (since 0.1.1)**: an edge to a fork child (own `inherited:true` end-seed marker) is always a **branch** — solid purple, even when the parent has only that one successor; the blue handoff edge is reserved for a non-fork chain child (header `parentSession` lineage). DSH fork children also carry `isSeeded:true` in the header (the fork seed and the handoff seed share that bit), so the fork marker — not `isSeeded` — decides what is drawn
-- **Native fork lineage inference**: since DSH v0.2.2-alpha.2 ordinary forks no longer write `parentSession` (upstream "ordinary forks independent of source lineage" decision, commit b096659245; `v0.2.1-rc.5` and earlier still wrote it), so the timeline recovers lineage from the fork's durable physical trace — the child's last `session/end-seed` event (`inherited:true`) marks the inherited prefix length, which is prefix-signature-matched (`(type,seq,time)` tuples) against the workspace's other top-level sessions; on multiple hits the earliest log `createdAt` wins. Inferred edges are marked "lineage inferred" in the detail pane's lineage row; no match (source deleted / cross-workspace) means no edge and no invention, marked "source missing". A fork child's creation time uses only its own first user message (inherited prefix skipped); handoff criteria likewise count own invocations only
-- The **"handoff" tag** means the session **actually invoked the handoff skill** or started from a handoff seed (`isSeeded` without a fork marker; no text matching); the **"fork" tag** means the session is a fork child (own inherited marker present). The two are mutually exclusive: a fork child never gets the handoff tag even when `isSeeded:true`, and its detail pane shows no "seeded" wording
-- Manual entries carry an inline "unlink" button; changes apply immediately
-
-### Detail pane
-
-- Selected node shows: title, creation → last-activity time (one row of monospaced digits), the lineage arrow row (`←` predecessor / `→` successor, orange = manual link, `⑂` = branch; omitted for a root session), and the list of handoff calls (`handoff × N` plus the turn/time/message seq of each call)
-- **Turn strip**: one bar per turn (first/last turns larger; turns that called handoff in gold); click to read the full turn (user message as plain text + assistant reply rendered with the same Markdown renderer as the conversation view, each with a colored side bar instead of a role label, each truncated to 4000 chars); wheel on the detail frame = previous/next turn; the only aside is "Turn N / M"
-- **Locate**: the "Locate" button right of the turn strip switches the conversation to the node's session and scrolls to the selected turn (first/last turn seq comes from `/turns`; the current session prefers the turnOutline turn/start seq; when a service or DOM hook is missing the button is disabled and degrades silently)
-- Empty state (nothing selected) keeps two rows only: the two non-obvious interaction hints (drag to link / double-click to open) and the bare color key (edges and frame colors); the remaining interactions are surfaced by the canvas itself (hover tooltips, cursors, controls)
-- The "Switch to this session" button jumps in one click
+- **Scope**: top-level sessions only (`session-` prefix; subagent sessions are excluded).
+- **Connected clustering**: native edges (handoff / fork) and manual links are merged into undirected connected components — components with ≥2 nodes render as chain cards, singletons as compact rows. Branch detection and `⑂` badges are computed over the merged graph.
+- **Edge class (since 0.1.1)**: an edge to a fork child (carrying its own `inherited:true` end-seed marker) always renders as a **branch** (solid purple), even as an only child; solid blue is reserved for non-fork handoff chains.
+- **Native fork lineage inference**: since DSH v0.2.2-alpha.2 ordinary forks no longer write `parentSession`; the plugin recovers lineage from the child's last `session/end-seed` (`inherited:true`) prefix length via `(type,seq,time)` prefix-signature matching within the same workspace (earliest log `createdAt` tie-break). No match means no edge — nothing is invented.
+- **Mutually exclusive tags**: the `handoff` tag appears only when a session actually invoked the handoff skill or started from a non-fork handoff seed; fork children never receive the handoff tag even when `isSeeded:true`.
+- **Manual links**: existing manual links appear in orange in the Micro View's lineage row with an inline `✕` button to unlink immediately.
 
 ## How it works
 
@@ -171,51 +139,47 @@ Then enter this directory as the local path under "Add plugin".
 GET /session-timeline/api/list  ->  "Session Timeline" tab in the right sidebar
 ```
 
-Session logs are append-only zstd frames (DSH writes one frame per flush), so an incremental update only has to decode the new frames. The skeleton = the session list assembled from a log's first and last frames (placeholder titles), filled in automatically once the background build finishes. The index is only a cache: deleting it, corrupting it, or bumping `INDEX_VERSION` rebuilds it in the background. Manual links (edges recorded by dragging) are stored separately in `~/.dsh/session-timeline/<bucket>.json` and are independent of the index.
+Session logs are append-only zstd frames (DSH writes one frame per flush), so incremental updates only decode newly appended frames. The skeleton is assembled from the first and last frames (placeholder titles) and filled in automatically once the background build finishes. The index is a pure cache: deleting it, corrupting it, or bumping `INDEX_VERSION` rebuilds it automatically. Manual links live separately in `~/.dsh/session-timeline/<bucket>.json`.
 
 ## Performance
 
-| Scenario | ≤ 0.1.1 | 0.1.2 |
+| Scenario | ≤ 0.1.1 | 0.1.2+ |
 |---|---|---|
 | First open after a host restart (largest workspace) | 5.8 s, blocking the DSH host's event loop meanwhile | skeleton in 36 ms, filled in after about 0.7 s |
 | First open after a host restart (all workspaces) | about 15 s — beyond the panel's 15 s request timeout | skeleton in 0.37 s, filled in after about 1.9 s |
-| Every later open | same as above (cache is in-memory only and cleared by a restart) | first response median 1.9 ms, max 27.6 ms |
+| Every later open | same as above (in-memory only, cleared on restart) | first response median 1.9 ms, max 27.6 ms |
 | A session that keeps growing | the whole file is decompressed again on every poll | only the appended zstd frames are decoded |
 
-Measured on one machine (2026-11-25): 23 workspaces, 2,005 session logs, 662 MB compressed; the index totals about 6 MB.
+Measured on one machine (2026-11-25): 23 workspaces, 2,005 session logs, 662 MB compressed; the index totals about 6 MB. On the client, variable-height virtual slicing (`computeVirtualSlice`) and O(V+E) union-find clustering (`buildChainFeed`) keep 5,000-node workspaces responsive in milliseconds.
 
 ## Configuration
 
 | Option | Default | Description |
 |---|---|---|
 | `storage_dir` | empty (i.e. `~/.dsh/session-timeline`) | Directory for manual links and the index |
-| `workers` | `-1` | Background build threads: `-1` = `min(4, CPUs − 1)`, `0` = off (synchronous build inside the request, the previous behavior), `N` = that many; falls back to the synchronous build when a thread cannot start |
+| `workers` | `-1` | Background build threads: `-1` = `min(4, CPUs − 1)`, `0` = off (synchronous build inside the request), `N` = fixed count; falls back to synchronous build if threads cannot start |
 
 ## DSH version support
 
-Installation constraints: `package.json` declares `engines.dsh = ">=0.1.3-alpha.1 <2.0.0"` (the DSH plugin manager rejects a mismatched runtime at install/activation; the lower bound is the oldest DSH that can read v4 session logs) plus the peerDependencies (`@deepseek-ai/dsh-host-webserver` / `@deepseek-ai/dsh-client-ui-slots` `>=0.0.1-rc <2`, `cordis` `>=4.0.0-rc <5`). The correspondence between DSH versions and **session-timeline versions** is the table below:
+Installation constraints: `package.json` declares `engines.dsh = ">=0.1.3-alpha.1 <2.0.0"` plus peerDependencies (`@deepseek-ai/dsh-host-webserver` / `@deepseek-ai/dsh-client-ui-slots` `>=0.0.1-rc <2`, `cordis` `>=4.0.0-rc <5`).
 
 | DSH version | session-timeline version | Fork lineage detection |
 |---|---|---|
-| `≥ v0.2.3-alpha.2` | **`≥ 0.1.1`** | inference only (as above); `≥ 0.1.1` is additionally required for fork edges to render correctly as **branches** (solid purple) — ≤ 0.1.0 mis-renders a single-successor fork edge as a handoff (solid blue) and labels fork children as handoffs. The storage format is verified unchanged (still `session.v4.jsonl.zstd`; SQLite persistence exists as a parallel alternative and is not part of this profile) |
-| `≥ v0.2.2-alpha.2` (incl. current master) | **`≥ 0.0.32`** | inference only — upstream b096659245 stopped writing `parentSession` for ordinary forks ("ordinary forks independent of source lineage"; upstream upgrade guide at `docs/upgrade-guide/v0.2.1-rc.3/independent-session-forks`, that directory name predates the first shipping tag and is not a version marker). **Plugin ≤ 0.0.31 shows no fork lineage in this range** (that combination is exactly the "native branch not recognized" regression — upgrading the plugin restores it, no data migration needed) |
-| `v0.1.7-alpha.1` ≤ X `< v0.2.2-alpha.2` | `≥ 0.0.18` | both paths in parallel: header `parentSession` + inherited-prefix inference (inference available from plugin 0.0.32; earlier plugins with the header path alone already cover forks in this range), backing each other up |
-| `v0.1.3-alpha.1` ≤ X `< v0.1.7-alpha.1` | `≥ 0.0.18` | header `parentSession` path only (parent pointers written since DSH `v0.1.2-alpha.1`); the fork seed's `inherited:true` marker does not exist yet, so 0.0.32+ inference never triggers here and behavior equals the header path |
-| `< v0.1.3-alpha.1` | — (no plugin version usable) | ❌ unsupported: pre-v4 formats, no `session.v4.jsonl.zstd`; those sessions cannot be read and do not appear |
+| `≥ v0.2.3-alpha.2` | **`≥ 0.1.1`** | inference only; `≥ 0.1.1` is required for fork edges to render as **branches** (solid purple) with mutually exclusive fork/handoff tags. Storage format verified unchanged (`session.v4.jsonl.zstd`) |
+| `≥ v0.2.2-alpha.2` (incl. current master) | **`≥ 0.0.32`** | inference only — upstream b096659245 stopped writing `parentSession` for ordinary forks. **Plugin ≤ 0.0.31 shows no fork lineage in this range**; upgrading restores it without data migration |
+| `v0.1.7-alpha.1` ≤ X `< v0.2.2-alpha.2` | `≥ 0.0.18` | both paths in parallel: header `parentSession` + inherited-prefix inference (0.0.32+) |
+| `v0.1.3-alpha.1` ≤ X `< v0.1.7-alpha.1` | `≥ 0.0.18` | header `parentSession` path only |
+| `< v0.1.3-alpha.1` | — (unsupported) | ❌ unsupported: pre-v4 formats without `session.v4.jsonl.zstd` |
 
-- **Plugin version scheme**: `0.0.18` = first timeline release (native lineage via header + handoff criteria); `0.0.18 ~ 0.0.31` share the same lineage behavior (UI/geometry iterations in between; public release records 0.0.27 ~ 0.0.31); `0.0.32` = fork inherited-prefix inference release; `0.1.0` = turnOutline integration release (live turn strip in the detail pane, "Locate" jumps into any session, Markdown rendering of assistant replies; distribution channels went live with 0.1.0); `0.1.1` = fork-edge display fix (fork edges render as branches regardless of fan-out; fork/handoff labels are mutually exclusive) + v0.2.3-alpha.2 adaptation verification; `0.1.2` = loading-strategy release (persistent index + incremental merge of appended frames + skeleton-first responses, full builds on a worker thread — after a host restart session logs are no longer fully parsed synchronously); `0.1.3` = theme-adaptation release (panel colors now come from the current DSH theme tokens — the zoom pill and the lane-filter popup are readable again in the light theme, and cards, selects, the turn strip and the detail pane take their colors from the light/dark theme); `0.1.4` = maintenance release (no behavior change: React 19 client type-check coverage + re-verification against DSH 0.2.3-alpha.4).
-- **Upgrade rule**: when DSH moves to `≥ v0.2.3-alpha.2`, upgrade the plugin to `≥ 0.1.1`; within `≥ v0.2.2-alpha.2` the plugin must be `≥ 0.0.32` (source builds/hot reload take effect immediately); across the other ranges the plugin is backward compatible and never needs downgrading.
-- Inference is read-only over session logs: inherited-prefix `(type,seq,time)` signature matching + earliest log `createdAt` tie-break; no match means no edge, never an invented one.
-- All other per-session features of top-level sessions (creation time and the like) behave identically across the v4-readable range — no version forks.
-- Development/verification baseline: `0.1.2` was verified on DSH tag `dsh-v0.2.3-alpha.2` (`4b399c39a6`, 2026-11-22) — 131 tests plus the CRAP/duplication gates and the real-log differential guard (1994 sessions) passed, a live reconciliation against a production workspace passed (fork edges render as branches), and after the loading-strategy rework the 27 routes are byte-equal between the old and new implementations; `0.1.3` was re-verified on master after DSH `dsh-v0.2.3-alpha.3` (`841f76d3c5`, 2026-11-28; `1f385dfe66`) — tests, the CRAP/duplication gates and the real-log differential guard (including a route-level byte-for-byte comparison against the pre-rework loader) pass; `0.1.4` was re-verified on DSH `0.2.3-alpha.4` (`8856a879a4`, 2026-12-10) — 131 tests, the CRAP/duplication gates, the React 19 client type check (strict, zero errors), end-to-end API checks (401 unauthenticated / 200 with credentials / 404 unknown route) and a Web UI smoke test (real session nodes render, console free of React errors/warnings) all pass, with no behavior change.
+- **Upgrade rule**: when DSH moves to `≥ v0.2.3-alpha.2`, upgrade the plugin to `≥ 0.1.1`; within `≥ v0.2.2-alpha.2` use `≥ 0.0.32`; across all other supported ranges the plugin is backward compatible.
 
 ## Data and privacy
 
-- **Read-only** scan of `~/.dsh/sessions/<bucket>/<sessionId>/session.v4.jsonl.zstd` (header, title, first-user-message time, last-event time, handoff invocation details, per-event `(type,seq,time)` signatures for fork lineage inference): a file without an index record is built once from the whole log on a worker thread; afterwards every request only `stat`s the files, and a file that grew has just its appended zstd frames decoded and merged into the stored record. Child sessions (not `session-*`) do not take part in `/list`
-- **Derived index**: `~/.dsh/session-timeline/index/<bucket>.json` (session records) and `<bucket>.sig.json` (signatures) — a pure cache, rebuilt automatically when deleted
-- Archive state is **read-only** too: the workspace registry's archive set (service mirror, falling back to `~/.dsh/storages/workspace.json` `global.archivedSessionIds`)
-- Manual links go to `~/.dsh/session-timeline/<bucket>.json` (isolated per workspace); the derived index is described above
-- Nothing is uploaded; session storage is never modified
+- **Read-only** scan of `~/.dsh/sessions/<bucket>/<sessionId>/session.v4.jsonl.zstd`: unindexed files are parsed once on a worker thread; subsequent requests only `stat` files and decode appended zstd frames when a file grows. Child sessions (not `session-*`) are excluded from `/list`.
+- **Derived index**: `~/.dsh/session-timeline/index/<bucket>.json` (session records) and `<bucket>.sig.json` (signatures) — a pure cache, rebuilt automatically when deleted.
+- **Read-only archive state**: read from the workspace registry's archive set (falling back to `~/.dsh/storages/workspace.json` `global.archivedSessionIds`).
+- **Manual links**: stored per workspace at `~/.dsh/session-timeline/<bucket>.json`.
+- Nothing is uploaded; session storage is never modified.
 
 ## API
 
@@ -224,12 +188,12 @@ Route prefix `/session-timeline/api`:
 | Endpoint | Description |
 |---|---|
 | `GET /workspaces` | Workspace list `{ ok, workspaces: [{bucket, cwd, sessions, newest}] }` |
-| `GET /list?workspace=<bucket\|__global__>&session=<id>` | Nodes (+ `archived` flag) + native edges + manual links; while the index is still being built it answers with skeletons (empty titles) plus `partial: true, build: { done, total }` — fields the settled response no longer carries |
-| `GET /turns?session=<id>&workspace=<bucket>&turn=N` | Turn details (`&turn=N` fetches a single turn) |
-| `POST /link` `{workspace?, session?, from, to}` | Create a manual link (direction normalized by creation time, idempotent); with `workspace=__global__` each endpoint resolves back to its own bucket — cross-workspace pairs fail with `crossWorkspace` |
-| `POST /unlink` `{workspace?, session?, from, to}` | Remove a manual link (matched both ways); with `workspace=__global__` the link's own bucket is resolved from the endpoints |
+| `GET /list?workspace=<bucket\|__global__>&session=<id>` | Nodes (+ `archived` flag) + native edges + manual links; returns skeletons with `partial: true, build: { done, total }` while building |
+| `GET /turns?session=<id>&workspace=<bucket>&turn=N` | Turn details (non-empty sessions include `turnSeqs` for deterministic fork-turn mapping; `&turn=N` fetches a single turn on demand) |
+| `POST /link` `{workspace?, session?, from, to}` | Create a manual link (direction normalized by creation time, idempotent); `workspace=__global__` resolves each endpoint back to its own bucket and rejects cross-workspace pairs (`crossWorkspace`) |
+| `POST /unlink` `{workspace?, session?, from, to}` | Remove a manual link (matched both ways); `workspace=__global__` resolves the bucket from endpoints |
 
-Error responses carry `{ ok: false, error, code, params? }`: `error` keeps the Chinese text (old clients/logs), while `code` is a stable machine id the UI translates into the configured language (e.g. `workspaceMissing`, `nativeHandoff`, `storageWrite`). `/turns` entries add `userClipped` / `assistantClipped` / `assistantReasoning` flags; the clip/reasoning markers render client-side in that language.
+Error responses carry `{ ok: false, error, code, params? }`: `error` keeps the Chinese fallback text while `code` is a stable machine id translated client-side. `/turns` entries include `userClipped` / `assistantClipped` / `assistantReasoning` flags rendered in the active language.
 
 ## Development
 
@@ -238,36 +202,33 @@ npm run build    # tsc host + tsdown client (uses the DSH checkout toolchain)
 npm test         # pretest builds, then runs all unit tests
 ```
 
-The build borrows tsc/tsdown from a DSH source checkout: `export DSH_CHECKOUT=<dsh source dir>` (build.sh auto-probes `~/dsh-harness` and other common paths).
+The build borrows `tsc`/`tsdown` from a DSH source checkout: `export DSH_CHECKOUT=<dsh source dir>` (`scripts/build.sh` auto-probes `~/dsh-harness` and other common paths).
 
 | Module | Role |
 |---|---|
-| `src/index.ts` | host: session table assembly (stat comparison / incremental merge / worker build scheduling) + API routes |
-| `src/parse.ts` | pure: session-log parsing (no plugin dependencies) |
-| `src/logfile.ts` | pure: zstd frame scanning and decoding (first frame / last frame / complete prefix) |
-| `src/record.ts` | pure: index records (whole-log build, incremental merge, signature column packing) |
-| `src/index-store.ts` | pure: index-file read/write and validation |
-| `src/build.ts` · `src/worker.ts` · `src/pool.ts` | whole-log builds on worker threads and the thread pool |
-| `src/geometry/layout.ts` | pure: layout (metrics and coordinates) |
-| `src/geometry/lineage.ts` | pure: merged-lineage semantics |
-| `src/geometry/routing.ts` | pure: orthogonal obstacle-avoiding routing |
-| `src/client/index.ts` | UI — components, dragging, details, rendering |
-| `test/*.test.mjs` | unit tests (node:test, importing the built `lib/`) |
+| `src/index.ts` | host: session table assembly (stat comparison / incremental merge / worker scheduling) + API routes |
+| `src/parse.ts` · `src/turns.ts` | pure: session-log parsing, handoff scanning, and turn extraction |
+| `src/lineage-infer.ts` | pure: inherited-prefix signature matching for fork lineage inference |
+| `src/logfile.ts` · `src/record.ts` · `src/index-store.ts` | pure: zstd frame decoding, index record build/merge, and store validation |
+| `src/build.ts` · `src/worker.ts` · `src/pool.ts` | worker-thread whole-log builds and thread pool |
+| `src/geometry/chains.ts` | pure: O(V+E) union-find chain clustering, mixed feed sorting, and daily heatmap aggregation |
+| `src/geometry/subgraph.ts` | pure: compact layered DAG layout, Bezier paths, ±3-hop focus windowing, and turn-to-successor bridge |
+| `src/geometry/virtual.ts` | pure: variable-height virtual scroll slicing, date offset lookup, and workspace accents |
+| `src/geometry/tokens.ts` · `src/geometry/lineage.ts` | pure: WCAG 2.1 light/dark semantic tokens and merged-lineage degree/branch semantics |
+| `src/client/index.ts` · `src/client/micro-view.ts` | UI: Macro Feed, daily heatmap scrubber, Micro Subgraph DAG, and dialog reader |
+| `src/client/shared.ts` · `src/client/styles.ts` · `src/client/locales.ts` | UI foundations: shared helpers, scoped styles, and 8-language dictionaries |
+| `test/*.test.mjs` | unit tests (`node:test`, importing the built `lib/`) |
 
-Loading strategy: the index lives per workspace in `<storage_dir>/index/<bucket>.json` (default `~/.dsh/session-timeline/index/`). Each request only `stat`s the session files and compares `(size, mtimeMs)` — unchanged files use their record as is; a file that grew has only its head and tail read, the appended frames decoded and merged into the record; files without a record, same-length rewrites and appends beyond 256 KB per file or 1 MB per request are rebuilt from the whole log on a worker thread, with a skeleton + `partial: true` answered meanwhile. Config `workers`: `-1` (default) picks `min(4, CPUs − 1)` threads, `0` disables threads (synchronous build inside the request, the previous behavior), `N` sets the count; when a thread cannot start it falls back to the synchronous build. Bump `INDEX_VERSION` in `src/index-store.ts` whenever parsing semantics change (the old index is discarded and rebuilt).
+Quality gates (ub-mode targeted CRAP < 10 + duplication < 0.82): `bash scripts/gate.sh` — scope, tool install, and baseline are in [docs/gates.md](docs/gates.md).
 
-When touching the A*/layout geometry, read the "three historical pitfalls" comment atop `src/geometry/*.ts` first; verify with `npm test` before browser DOM sampling (SVG path V/H are single-coordinate commands — parsing them as x,y pairs gives false alarms).
-
-Quality gates (ub-mode targeted CRAP + duplication): `bash scripts/gate.sh` — scope, tool install and the current baseline are in [docs/gates.md](docs/gates.md).
-
-Commit-time fast gate (sub-second, only looks at git-changed files): activate the pre-commit hook once with `git config core.hooksPath scripts/githooks` — it runs crapper (CRAP < 10, reusing on-disk LCOV when fresh) and always dryer (duplication < 0.82); with stale coverage it only prints the complexity report without blocking, and missing tools warn and let the commit pass. CI runs tests + LCOV + the same thresholds on push/PR ([.github/workflows/ci.yml](.github/workflows/ci.yml), no build, `lib/` is committed).
+Commit-time fast gate (sub-second, git-changed files only): activate with `git config core.hooksPath scripts/githooks`. CI runs tests + LCOV + the same thresholds on push/PR ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
 ## Distribution
 
-- **npm (primary channel)**: `@columforge/session-timeline` on public npm, prebuilt install (`publishConfig.access=public`). Community catalogs (e.g. awesome-dsh-plugin) build their `index.json` from npm data, so the plugin is picked up into DSH Discover once published
-- **Market index**: `https://columforge.github.io/dsh-session-timeline/market-index.json` (GitHub Pages, served from `market-index.json` on master); version entries are `source.type: npm`, i.e. the version published to npm
-- **git source (backup channel)**: a command-line install of `git+https://…#<commit>` pinned to a fixed GitHub commit; DSH installs that commit as a bundle (`lib/` is committed, so no build and no npm are needed)
-- **GitHub Releases**: every version ships an `npm pack` tgz (an extract-and-install local directory, also useful for offline distribution)
+- **npm (primary channel)**: `@columforge/session-timeline` on public npm, prebuilt install (`publishConfig.access=public`)
+- **Market index**: `https://columforge.github.io/dsh-session-timeline/market-index.json` (GitHub Pages, served from `market-index.json` on master)
+- **git source (backup channel)**: `git+https://github.com/columforge/dsh-session-timeline.git#<commit>` (`lib/` is committed; no build required)
+- **GitHub Releases**: every version ships an `npm pack` `.tgz`
 - Release title/body and publishing rules: [docs/release-notes-style.md](docs/release-notes-style.md)
 
 ## License

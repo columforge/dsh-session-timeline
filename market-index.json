@@ -28,8 +28,8 @@
         "zh": "会话时间线"
       },
       "description": {
-        "en": "Fishbone timeline of every session in a workspace: native handoff lineage, manual drag links, branch fan-outs; double-click to jump into any session. Archived sessions shown or hidden; the UI follows the DSH language.",
-        "zh": "鱼骨时间线可视化工作区全部会话：原生 handoff 血缘、手工拖拽衔接、分支扇出；双击直达任意会话。归档会话可显示/隐藏，界面语言跟随 DSH 设置。"
+        "en": "Right-sidebar Macro Mixed Timeline Feed with daily activity heatmap scrubber ⇄ Micro layered DAG subgraph, honest turn-to-successor bridge, and Markdown dialog locator. Read-only over session logs; 8 UI languages.",
+        "zh": "右栏宏观混合时间线信息流与每日活动热力图 ⇄ 微观分层 DAG 子图、诚实轮次⇄后继双向桥接与对话定位。只读会话日志，支持 8 种界面语言。"
       },
       "author": "columforge",
       "homepage": "https://github.com/columforge/dsh-session-timeline#readme",
@@ -49,8 +49,8 @@
       },
       "versions": [
         {
-          "version": "0.1.4",
-          "publishTimestamp": 1796890680,
+          "version": "0.2.0",
+          "publishTimestamp": 1796896967,
           "source": {
             "type": "npm"
           },

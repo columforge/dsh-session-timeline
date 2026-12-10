@@ -527,9 +527,9 @@ export function MicroView(props: MicroViewProps): ReactNode {
         )
       })(),
 
-      /* Horizontal Turn Strip (>= 24x24px hit targets) */
+      /* Multi-row wrapping Turn Strip (>= 24x24px hit targets, no horizontal scrollbar) */
       turnsData !== null && turnsData.turns > 0
-        ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 4, overflowX: 'auto', padding: '2px 0' } },
+        ? h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, padding: '2px 0' } },
             ...Array.from({ length: turnsData.turns }, (_, i) => i + 1).map((tn) => {
               const isHandoff = (turnsData.handoffTurns ?? []).some((x) => x.turn === tn)
               const isExact = bridge.exactLinks.some((l) => l.turn === tn)

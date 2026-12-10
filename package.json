@@ -1,7 +1,7 @@
 {
   "name": "@columforge/session-timeline",
-  "version": "0.1.4",
-  "description": "会话时间线（右栏页签）：按创建时间从左到右排布本工作区会话，原生 handoff 血缘 + 手工拖拽衔接",
+  "version": "0.2.0",
+  "description": "会话时间线（右栏页签）：宏观混合信息流与每日热力图时间轴 ⇄ 微观分层 DAG 子图、轮次⇄后继双向桥接与对话定位",
   "type": "module",
   "repository": {
     "type": "git",
