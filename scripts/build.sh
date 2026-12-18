@@ -7,10 +7,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-# DSH_CHECKOUT probe: env var → common paths (dsh-harness under home)
+# DSH_CHECKOUT probe: env var → common paths (deepseek-harness first, legacy fallbacks)
 CHECKOUT="${DSH_CHECKOUT:-}"
 if [ -z "$CHECKOUT" ]; then
-  for candidate in "$HOME/dsh-harness" "$HOME/dsh" "$HOME/.dsh/dsh-harness"; do
+  for candidate in "$HOME/data/hermes/deepseek-harness" "$HOME/dsh-harness" "$HOME/dsh" "$HOME/.dsh/dsh-harness"; do
     if [ -d "$candidate/packages" ]; then CHECKOUT="$candidate"; break; fi
   done
 fi

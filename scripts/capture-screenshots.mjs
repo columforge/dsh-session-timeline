@@ -25,6 +25,7 @@ const SERVE_ONLY = process.argv.includes('--serve')
 function findDshCheckout() {
   const candidates = [
     process.env.DSH_CHECKOUT,
+    join(homedir(), 'data', 'hermes', 'deepseek-harness'),
     join(homedir(), 'dsh-harness'),
     join(homedir(), 'dsh'),
     join(homedir(), '.dsh', 'dsh-harness'),

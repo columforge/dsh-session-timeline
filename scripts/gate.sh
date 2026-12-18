@@ -19,7 +19,7 @@ cd "$ROOT"
 
 DSH_CHECKOUT="${DSH_CHECKOUT:-}"
 if [ -z "$DSH_CHECKOUT" ]; then
-  for candidate in "$HOME/dsh-harness" "$HOME/dsh" "$HOME/.dsh/dsh-harness"; do
+  for candidate in "$HOME/data/hermes/deepseek-harness" "$HOME/dsh-harness" "$HOME/dsh" "$HOME/.dsh/dsh-harness"; do
     if [ -d "$candidate/packages" ]; then DSH_CHECKOUT="$candidate"; break; fi
   done
 fi
