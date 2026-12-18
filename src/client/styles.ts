@@ -85,29 +85,46 @@ export const PANEL_CSS = `
 
 [data-st-root] .st-rainbow-btn {
   position: relative;
-  border: none;
+  border: 1.5px solid transparent;
   border-radius: 999px;
-  padding: 2px 9px;
+  padding: 2px 11px;
   height: 24px;
   font-size: 11.5px;
-  font-weight: 600;
-  color: #ffffff;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--dsw-alias-label-primary, #f5f5f7);
   cursor: pointer;
-  background: linear-gradient(120deg, #ff3b7f, #ff9900, #ffd400, #22c55e, #06b6d4, #6366f1, #ec4899);
-  background-size: 260% 260%;
-  animation: st-rainbow-shift 4.2s ease infinite;
-  box-shadow: 0 1px 6px rgba(139, 92, 246, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.45);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  transition: transform 140ms ease, box-shadow 140ms ease;
+  background:
+    linear-gradient(var(--st-surface-elevated), var(--st-surface-elevated)) padding-box,
+    linear-gradient(125deg, #0a84ff, #5e5ce6, #bf5af2, #ff375f, #ff9f0a, #40c8e0, #0a84ff) border-box;
+  background-size: 100% 100%, 260% 260%;
+  animation: st-rainbow-shift 5.5s ease infinite;
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.24),
+    0 0 12px rgba(191, 90, 242, 0.22),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
 }
 
 [data-st-root] .st-rainbow-btn:hover {
-  transform: translateY(-1px) scale(1.03);
-  box-shadow: 0 3px 12px rgba(236, 72, 153, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+  transform: translateY(-0.5px) scale(1.02);
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.28),
+    0 0 18px rgba(191, 90, 242, 0.38),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.42);
 }
 
 [data-st-root] .st-rainbow-btn[data-active="true"] {
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7), 0 3px 14px rgba(99, 102, 241, 0.6);
+  color: #ffffff;
+  background:
+    linear-gradient(125deg, rgba(10, 132, 255, 0.82), rgba(191, 90, 242, 0.82), rgba(255, 55, 95, 0.82), rgba(255, 159, 10, 0.82)) padding-box,
+    linear-gradient(125deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.25)) border-box;
+  background-size: 240% 240%, 100% 100%;
+  box-shadow:
+    0 2px 14px rgba(191, 90, 242, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {

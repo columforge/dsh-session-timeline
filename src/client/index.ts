@@ -63,8 +63,8 @@ const CHAIN_ROW_H = 86
 const SINGLE_ROW_H = 44
 const ARCHIVED_BORDER = 'var(--dsw-alias-border-l1, rgba(148, 163, 184, 0.55))'
 const BALL_PALETTE = [
-  '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4',
-  '#ef4444', '#84cc16', '#f97316', '#14b8a6', '#a855f7', '#eab308',
+  '#0a84ff', '#5e5ce6', '#bf5af2', '#ff375f', '#ff9f0a', '#30d158',
+  '#40c8e0', '#66d4cf', '#ff6961', '#ffd60a', '#64d2ff', '#ac8e68',
 ] as const
 
 function interpolate(template: string, params?: Record<string, unknown>): string {
@@ -314,6 +314,8 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
   const lastFeedIdRef = useRef<string | null>(null)
   const pendingRestoreRef = useRef(false)
   const [scrollTop, setScrollTop] = useState(0)
+  const scrollRafRef = useRef<number | null>(null)
+  const lastScrollTopRef = useRef(0)
   const [viewportH, setViewportH] = useState(420)
   const [hoverDay, setHoverDay] = useState<string | null>(null)
   const [poolState, setPoolState] = useState<{
@@ -383,10 +385,34 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
     () => feed.items.map((g) => (g.isChain ? CHAIN_ROW_H : SINGLE_ROW_H)),
     [feed.items],
   )
+  const overscanPx = Math.max(960, Math.round(viewportH * 1.4))
   const slice = useMemo(
-    () => computeVirtualSlice(heights, scrollTop, viewportH, 160),
-    [heights, scrollTop, viewportH],
+    () => computeVirtualSlice(heights, scrollTop, viewportH, overscanPx),
+    [heights, scrollTop, viewportH, overscanPx],
   )
+  const miniSvgCache = useMemo(() => new Map<string, ReactNode>(), [feed])
+  const getMiniSvg = useCallback((group: ChainGroup<SNode>): ReactNode => {
+    let svg = miniSvgCache.get(group.id)
+    if (svg === undefined) {
+      svg = miniChainSvg(group)
+      miniSvgCache.set(group.id, svg)
+    }
+    return svg
+  }, [miniSvgCache])
+  const onFeedScroll = useCallback((ev: React.UIEvent<HTMLDivElement>): void => {
+    const nextTop = ev.currentTarget.scrollTop
+    lastScrollTopRef.current = nextTop
+    if (scrollRafRef.current !== null) return
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = null
+      setScrollTop((prev) => (Math.abs(prev - lastScrollTopRef.current) >= 32 || lastScrollTopRef.current === 0
+        ? lastScrollTopRef.current
+        : prev))
+    })
+  }, [])
+  useEffect(() => () => {
+    if (scrollRafRef.current !== null) cancelAnimationFrame(scrollRafRef.current)
+  }, [])
 
   /* Track Macro viewport height via ResizeObserver */
   useEffect(() => {
@@ -472,16 +498,26 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
     if (vp === null) return
     const vpRect = vp.getBoundingClientRect()
     if (vpRect.width < 20 || vpRect.height < 20) return
-    const els = Array.from(vp.querySelectorAll('[data-feed-id]')) as HTMLElement[]
-    const originItems: GravityOriginItem[] = []
-    for (const el of els) {
+    const domRects = new Map<string, { x: number; y: number; w: number; h: number }>()
+    for (const el of Array.from(vp.querySelectorAll('[data-feed-id]')) as HTMLElement[]) {
       const fid = el.dataset.feedId
-      const group = fid !== undefined ? feed.chainById.get(fid) : undefined
-      if (group === undefined) continue
+      if (fid === undefined) continue
       const r = el.getBoundingClientRect()
       if (r.bottom < vpRect.top || r.top > vpRect.bottom) continue
-      const x = r.left - vpRect.left
-      const y = r.top - vpRect.top
+      domRects.set(fid, { x: r.left - vpRect.left, y: r.top - vpRect.top, w: r.width, h: r.height })
+    }
+    const originItems: GravityOriginItem[] = []
+    for (let gi = 0; gi < feed.items.length; gi += 1) {
+      const group = feed.items[gi]!
+      const rect = domRects.get(group.id)
+      const onScreen = rect !== undefined
+      const offscreenDir: 'none' | 'above' | 'below' = onScreen
+        ? 'none'
+        : (offsetOfIndex(heights, gi) < vp.scrollTop ? 'above' : 'below')
+      const x = rect?.x ?? 0
+      const y = rect?.y ?? 0
+      const w = rect?.w ?? Math.max(120, vpRect.width - 16)
+      const hVal = rect?.h ?? (group.isChain ? 78 : 38)
       if (group.isChain) {
         const baseIdx = originItems.length
         group.nodes.forEach((node, idx) => {
@@ -491,12 +527,14 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
             memberIndex: idx,
             memberTotal: group.nodes.length,
             title: node.title ?? t('node.untitled'),
-            color: BALL_PALETTE[(baseIdx + idx) % BALL_PALETTE.length]!,
+            color: isGlobal ? colorOfBucket(node.bucket) : BALL_PALETTE[(baseIdx + idx) % BALL_PALETTE.length]!,
             archived: node.archived === true,
+            onScreen,
+            offscreenDir,
             x,
             y,
-            w: r.width,
-            h: r.height,
+            w,
+            h: hVal,
           })
         })
       } else {
@@ -509,16 +547,18 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
           title: n.title ?? t('node.untitled'),
           color: isGlobal ? colorOfBucket(n.bucket) : BALL_PALETTE[originItems.length % BALL_PALETTE.length]!,
           archived: n.archived === true,
+          onScreen,
+          offscreenDir,
           x,
           y,
-          w: r.width,
-          h: r.height,
+          w,
+          h: hVal,
         })
       }
     }
     if (originItems.length === 0) return
     setPoolState({ items: originItems, width: vpRect.width, height: vpRect.height, rewinding: false })
-  }, [poolState, feed.chainById, isGlobal, colorOfBucket, t])
+  }, [poolState, feed.items, heights, isGlobal, colorOfBucket, t])
 
   /* Panel-scoped keyboard navigation (never hijacks global window shortcuts) */
   const onPanelKeyDown = (ev: React.KeyboardEvent<HTMLDivElement>): void => {
@@ -810,11 +850,12 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
           },
           h('div', {
             ref: feedViewportRef,
-            onScroll: (ev: React.UIEvent<HTMLDivElement>): void => setScrollTop(ev.currentTarget.scrollTop),
+            onScroll: onFeedScroll,
             style: {
               flex: '1 1 auto',
               minHeight: 0,
               overflowY: poolState !== null ? 'hidden' : 'auto',
+              overflowAnchor: 'none',
               paddingRight: 8,
               userSelect: dragLink.draggingId !== null ? 'none' : undefined,
               visibility: poolState !== null ? 'hidden' : 'visible',
@@ -938,7 +979,7 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                             }),
                           )
                         : h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 } },
-                            miniChainSvg(group),
+                            getMiniSvg(group),
                             h('span', { style: { fontSize: 11, fontFamily: MONO, color: DIM, fontVariantNumeric: 'tabular-nums' } },
                               fmtDate(displayMs)),
                           ),
