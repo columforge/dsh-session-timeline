@@ -49,8 +49,8 @@
  * each /list node at response time — never into the index, because
  * archiving changes nothing in the session log file.
  */
-import type { Context } from 'cordis';
-import z from 'schemastery';
+import type { Context } from '@deepseek-ai/cordis';
+import z from '@deepseek-ai/schemastery';
 export type { ManualLink, NativeEdge, SessionNode, WorkspaceInfo } from './types.js';
 export declare const name = "@columforge/session-timeline";
 export declare const inject: string[];

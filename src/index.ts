@@ -49,7 +49,7 @@
  * each /list node at response time — never into the index, because
  * archiving changes nothing in the session log file.
  */
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import type { Dirent } from 'node:fs'
@@ -57,7 +57,7 @@ import { open, readFile, readdir, stat } from 'node:fs/promises'
 import { availableParallelism, homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import z from 'schemastery'
+import z from '@deepseek-ai/schemastery'
 import { scanChunk, signatureLog, type EventSignature } from './parse.js'
 import { extractTurns } from './turns.js'
 import type { TurnScan } from './turns.js'

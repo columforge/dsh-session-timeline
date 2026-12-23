@@ -54,9 +54,9 @@ link_pkg() {
 
 echo "=== Linking build dependencies (checkout: $CHECKOUT) ==="
 mkdir -p node_modules/@deepseek-ai
-link_pkg cordis vendor/cordis
-link_pkg cosmokit vendor/cosmokit
-link_pkg schemastery vendor/schemastery
+link_pkg @deepseek-ai/cordis vendor/cordis
+link_pkg @deepseek-ai/cosmokit vendor/cosmokit
+link_pkg @deepseek-ai/schemastery vendor/schemastery
 link_pkg @deepseek-ai/dsh-tools packages/core/tools
 link_pkg @deepseek-ai/dsh-llm packages/llm/llm
 # webServer service types (Context augmentation + WebRoute contract), modeled on hil-panel
