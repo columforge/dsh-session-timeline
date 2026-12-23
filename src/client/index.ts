@@ -19,7 +19,6 @@ import { displayKind, lineageDegrees } from '../geometry/lineage.js'
 import { computeSubgraphLayout } from '../geometry/subgraph.js'
 import { bucketAccent, buildBucketColorMap, computeVirtualSlice, offsetOfIndex } from '../geometry/virtual.js'
 import { DragOverlay, useDragLink } from './drag-link.js'
-import { GravityPoolOverlay, type GravityOriginItem } from './gravity-pool.js'
 import { NS, dictionaries, zh, type Translate } from './locales.js'
 import { MicroView } from './micro-view.js'
 import {
@@ -62,10 +61,6 @@ const TAB_KIND = 'session-timeline'
 const CHAIN_ROW_H = 86
 const SINGLE_ROW_H = 44
 const ARCHIVED_BORDER = 'var(--dsw-alias-border-l1, rgba(148, 163, 184, 0.55))'
-const BALL_PALETTE = [
-  '#0a84ff', '#5e5ce6', '#bf5af2', '#ff375f', '#ff9f0a', '#30d158',
-  '#40c8e0', '#66d4cf', '#ff6961', '#ffd60a', '#64d2ff', '#ac8e68',
-] as const
 
 function interpolate(template: string, params?: Record<string, unknown>): string {
   if (params === undefined) return template
@@ -318,12 +313,6 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
   const lastScrollTopRef = useRef(0)
   const [viewportH, setViewportH] = useState(420)
   const [hoverDay, setHoverDay] = useState<string | null>(null)
-  const [poolState, setPoolState] = useState<{
-    items: GravityOriginItem[]
-    width: number
-    height: number
-    rewinding: boolean
-  } | null>(null)
 
   useEffect(() => {
     void fetchWorkspaces().then((ws) => { if (ws !== null) setWorkspaces(ws) })
@@ -371,10 +360,6 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
     (bucket: string): string => bucketColorMap.get(bucket) ?? bucketAccent(bucket),
     [bucketColorMap],
   )
-
-  useEffect(() => {
-    setPoolState(null)
-  }, [workspace, activeChainId])
 
   const feed = useMemo(
     () => buildChainFeed(visibleNodes, edges, manualLinks, sortBy, newestFirst),
@@ -485,80 +470,9 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
   }, [workspace, sessionId, t, refresh])
 
   const dragLink = useDragLink({
-    disabled: busy || poolState !== null,
+    disabled: busy,
     onLink: (from, to) => { void act('link', from, to) },
   })
-
-  const toggleGravityPool = useCallback((): void => {
-    if (poolState !== null) {
-      if (!poolState.rewinding) setPoolState({ ...poolState, rewinding: true })
-      return
-    }
-    const vp = feedViewportRef.current
-    if (vp === null) return
-    const vpRect = vp.getBoundingClientRect()
-    if (vpRect.width < 20 || vpRect.height < 20) return
-    const domRects = new Map<string, { x: number; y: number; w: number; h: number }>()
-    for (const el of Array.from(vp.querySelectorAll('[data-feed-id]')) as HTMLElement[]) {
-      const fid = el.dataset.feedId
-      if (fid === undefined) continue
-      const r = el.getBoundingClientRect()
-      if (r.bottom < vpRect.top || r.top > vpRect.bottom) continue
-      domRects.set(fid, { x: r.left - vpRect.left, y: r.top - vpRect.top, w: r.width, h: r.height })
-    }
-    const originItems: GravityOriginItem[] = []
-    for (let gi = 0; gi < feed.items.length; gi += 1) {
-      const group = feed.items[gi]!
-      const rect = domRects.get(group.id)
-      const onScreen = rect !== undefined
-      const offscreenDir: 'none' | 'above' | 'below' = onScreen
-        ? 'none'
-        : (offsetOfIndex(heights, gi) < vp.scrollTop ? 'above' : 'below')
-      const x = rect?.x ?? 0
-      const y = rect?.y ?? 0
-      const w = rect?.w ?? Math.max(120, vpRect.width - 16)
-      const hVal = rect?.h ?? (group.isChain ? 78 : 38)
-      if (group.isChain) {
-        const baseIdx = originItems.length
-        group.nodes.forEach((node, idx) => {
-          originItems.push({
-            id: node.id,
-            chainId: group.id,
-            memberIndex: idx,
-            memberTotal: group.nodes.length,
-            title: node.title ?? t('node.untitled'),
-            color: isGlobal ? colorOfBucket(node.bucket) : BALL_PALETTE[(baseIdx + idx) % BALL_PALETTE.length]!,
-            archived: node.archived === true,
-            onScreen,
-            offscreenDir,
-            x,
-            y,
-            w,
-            h: hVal,
-          })
-        })
-      } else {
-        const n = group.head
-        originItems.push({
-          id: n.id,
-          chainId: null,
-          memberIndex: 0,
-          memberTotal: 1,
-          title: n.title ?? t('node.untitled'),
-          color: isGlobal ? colorOfBucket(n.bucket) : BALL_PALETTE[originItems.length % BALL_PALETTE.length]!,
-          archived: n.archived === true,
-          onScreen,
-          offscreenDir,
-          x,
-          y,
-          w,
-          h: hVal,
-        })
-      }
-    }
-    if (originItems.length === 0) return
-    setPoolState({ items: originItems, width: vpRect.width, height: vpRect.height, rewinding: false })
-  }, [poolState, feed.items, heights, isGlobal, colorOfBucket, t])
 
   /* Panel-scoped keyboard navigation (never hijacks global window shortcuts) */
   const onPanelKeyDown = (ev: React.KeyboardEvent<HTMLDivElement>): void => {
@@ -738,20 +652,10 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
         : null,
       msg !== null ? h('span', { style: { color: MANUAL, fontSize: 11.5 } }, msg) : null,
       h('span', { style: { marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 } },
-        activeGroup === undefined && feed.items.length > 0
-          ? h('button', {
-              type: 'button',
-              className: 'st-rainbow-btn st-hit-target',
-              'data-active': poolState !== null ? 'true' : 'false',
-              title: poolState !== null ? t('toy.gravityPoolRestore') : t('toy.gravityPool'),
-              onClick: toggleGravityPool,
-            }, poolState !== null ? t('toy.gravityPoolRestore') : t('toy.gravityPool'))
-          : null,
         h(P.Button, {
           className: 'st-hit-target',
           variant: 'ghost', size: 'sm', disabled: busy,
           onClick: (): void => {
-            setPoolState(null)
             refresh()
             void fetchWorkspaces().then((ws) => { if (ws !== null) setWorkspaces(ws) })
           },
@@ -854,11 +758,10 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
             style: {
               flex: '1 1 auto',
               minHeight: 0,
-              overflowY: poolState !== null ? 'hidden' : 'auto',
+              overflowY: 'auto',
               overflowAnchor: 'none',
               paddingRight: 8,
               userSelect: dragLink.draggingId !== null ? 'none' : undefined,
-              visibility: poolState !== null ? 'hidden' : 'visible',
             },
           },
           feed.items.length === 0
@@ -1045,15 +948,6 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                 slice.bottomPad > 0 ? h('div', { style: { height: slice.bottomPad } }) : null,
               ),
           ),
-          poolState !== null
-            ? h(GravityPoolOverlay, {
-                items: poolState.items,
-                width: poolState.width,
-                height: poolState.height,
-                rewinding: poolState.rewinding,
-                onRewindComplete: (): void => setPoolState(null),
-              })
-            : null,
           ),
           h(DragOverlay, { drag: dragLink.activeDrag, snapBack: dragLink.snapBack, nodesById, t }),
         ),
