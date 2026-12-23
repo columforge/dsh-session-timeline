@@ -462,7 +462,9 @@ export function MicroView(props: MicroViewProps): ReactNode {
               },
             },
               h('span', null, fmtDate(n.createdAt)),
-              (n.handoffUsed || (n.seeded && n.forkMarkerSeq == null))
+              n.origin === 'rewind'
+                ? h('span', { style: { color: BRANCH } }, t('node.tag.rewind'))
+                : (n.handoffUsed || (n.seeded && n.forkMarkerSeq == null))
                 ? h('span', { style: { color: LAST_NUDGE } }, 'handoff')
                 : n.forkMarkerSeq != null
                   ? h('span', { style: { color: BRANCH } }, 'fork')

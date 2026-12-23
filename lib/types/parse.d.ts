@@ -46,7 +46,11 @@ export interface HeaderFields {
     parent: string | null;
     seeded: boolean;
     cwd: string | null;
+    origin?: SessionOrigin;
 }
+/** rc.4 SessionHeader 的产品分类（core/session types.ts:155）：side 不进左栏列表、
+ *  rewind 按普通会话列出（parentSession 指向已归档源）；缺省 = 普通会话。 */
+export type SessionOrigin = 'subagent' | 'side' | 'rewind';
 /** First line = session header; validates type/id, parses the six fields the timeline reads. */
 export declare function parseHeader(text: string): HeaderFields | null;
 /** Event times of the last `budget` lines, oldest → newest (0 = the line

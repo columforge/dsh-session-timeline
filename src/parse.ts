@@ -56,7 +56,12 @@ export interface HeaderFields {
   parent: string | null
   seeded: boolean
   cwd: string | null
+  origin?: SessionOrigin
 }
+
+/** rc.4 SessionHeader 的产品分类（core/session types.ts:155）：side 不进左栏列表、
+ *  rewind 按普通会话列出（parentSession 指向已归档源）；缺省 = 普通会话。 */
+export type SessionOrigin = 'subagent' | 'side' | 'rewind'
 
 /** Own fork marker position: seq = inherited prefix length, pos = offset of the marker line. */
 interface ForkMarker { seq: number; pos: number }
@@ -99,13 +104,15 @@ export function parseHeader(text: string): HeaderFields | null {
   if (nl <= 0) return null
   let header: unknown
   try { header = JSON.parse(text.slice(0, nl)) } catch { return null }
-  const hd = header as { type?: unknown; id?: unknown; createdAt?: unknown; parentSession?: unknown; isSeeded?: unknown; cwd?: unknown }
+  const hd = header as { type?: unknown; id?: unknown; createdAt?: unknown; parentSession?: unknown; isSeeded?: unknown; cwd?: unknown; origin?: unknown }
   if (hd?.type !== 'session' || typeof hd.id !== 'string') return null
+  const origin = hd.origin === 'subagent' || hd.origin === 'side' || hd.origin === 'rewind' ? hd.origin : undefined
   return {
     createdAt: asNumber(hd.createdAt),
     parent: asNonEmptyString(hd.parentSession),
     seeded: hd.isSeeded === true,
     cwd: asNonEmptyString(hd.cwd),
+    ...(origin !== undefined ? { origin } : {}),
   }
 }
 

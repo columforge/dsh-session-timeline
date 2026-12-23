@@ -88,6 +88,7 @@ export type SNode = {
   handoffHits: { seq: number; at: number; turn: number }[]
   archived?: boolean
   scheduled?: boolean
+  origin?: 'subagent' | 'side' | 'rewind'
 }
 export type NEdge = { from: string; to: string; kind: 'handoff' | 'branch' }
 export type MLink = { from: string; to: string; created_at: string }

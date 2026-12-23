@@ -68,6 +68,7 @@ export const zh = {
   'node.hint': '双击切换到该会话；拖到另一节点建立手工衔接',
   'node.untitled': '（无标题）',
   'node.tag.externalParent': '外部父',
+  'node.tag.rewind': '回退',
 
   /* 头部控件 + 统计 */
   'header.workspaceTitle': '查看哪个工作区的时间线',
@@ -204,6 +205,7 @@ export const en = {
   'node.hint': 'Double-click to switch to this session; drag onto another node to link manually',
   'node.untitled': '(untitled)',
   'node.tag.externalParent': 'External parent',
+  'node.tag.rewind': 'rewind',
 
   'header.workspaceTitle': 'Which workspace timeline to view',
   'header.workspaceCurrent': 'Current session workspace',
@@ -332,6 +334,7 @@ export const ja = {
   'node.hint': 'ダブルクリックでこのセッションへ切替。別ノードへドラッグで手動接続',
   'node.untitled': '（無題）',
   'node.tag.externalParent': '外部親',
+  'node.tag.rewind': '巻き戻し',
 
   'header.workspaceTitle': 'どのワークスペースのタイムラインを表示するか',
   'header.workspaceCurrent': '現在のセッションのワークスペース',
@@ -460,6 +463,7 @@ export const es = {
   'node.hint': 'Doble clic para cambiar a esta sesión; arrastra a otro nodo para enlazar a mano',
   'node.untitled': '(sin título)',
   'node.tag.externalParent': 'Padre externo',
+  'node.tag.rewind': 'retroceso',
 
   'header.workspaceTitle': 'Qué línea temporal de espacio de trabajo ver',
   'header.workspaceCurrent': 'Espacio de trabajo de la sesión actual',
@@ -588,6 +592,7 @@ export const fr = {
   'node.hint': 'Double-clic pour passer à cette session ; glissez vers un autre nœud pour lier manuellement',
   'node.untitled': '(sans titre)',
   'node.tag.externalParent': 'Parent externe',
+  'node.tag.rewind': 'retour',
 
   'header.workspaceTitle': 'Quelle chronologie d’espace de travail afficher',
   'header.workspaceCurrent': 'Espace de travail de la session courante',
@@ -716,6 +721,7 @@ export const de = {
   'node.hint': 'Doppelklick wechselt zu dieser Sitzung; auf einen anderen Knoten ziehen erstellt eine manuelle Verknüpfung',
   'node.untitled': '(ohne Titel)',
   'node.tag.externalParent': 'Externes Elternteil',
+  'node.tag.rewind': 'Rewind',
 
   'header.workspaceTitle': 'Welche Arbeitsbereich-Timeline angezeigt wird',
   'header.workspaceCurrent': 'Arbeitsbereich der aktuellen Sitzung',
@@ -845,6 +851,7 @@ export const ru = {
   'node.hint': 'Двойной щелчок — перейти к этой сессии; перетащите на другой узел, чтобы связать вручную',
   'node.untitled': '(без названия)',
   'node.tag.externalParent': 'Внешний родитель',
+  'node.tag.rewind': 'откат',
 
   'header.workspaceTitle': 'Какую хронологию рабочего пространства показывать',
   'header.workspaceCurrent': 'Рабочее пространство текущей сессии',
@@ -973,6 +980,7 @@ export const pt = {
   'node.hint': 'Clique duas vezes para trocar para esta sessão; arraste até outro nó para vincular manualmente',
   'node.untitled': '(sem título)',
   'node.tag.externalParent': 'Pai externo',
+  'node.tag.rewind': 'retrocesso',
 
   'header.workspaceTitle': 'Qual linha do tempo de espaço de trabalho ver',
   'header.workspaceCurrent': 'Espaço de trabalho da sessão atual',

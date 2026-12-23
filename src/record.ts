@@ -8,7 +8,7 @@
  * times of the last lines (last-activity scan) and the event signature
  * (fork-lineage inference; stored beside the record, see packSig).
  */
-import { lastActivity, parseHeader, parseLogFull, tailTimes, type ChunkScan, type EventSignature, type HandoffHit } from './parse.js'
+import { lastActivity, parseHeader, parseLogFull, tailTimes, type ChunkScan, type EventSignature, type HandoffHit, type SessionOrigin } from './parse.js'
 import type { SessionNode } from './types.js'
 
 /** Lines of log tail kept per record (the last-activity scan budget). */
@@ -85,6 +85,13 @@ export function headCwd(headText: string): string | null {
 export function headerLine(text: string): string {
   const cut = text.indexOf('\n')
   return cut > 0 ? text.slice(0, cut) : text
+}
+
+/** Derive the session's product classification from the verbatim header line.
+ *  `headerLine` strips the newline that `parseHeader` requires, so re-append
+ *  one; absent/foreign origin values collapse to undefined (= ordinary). */
+export function headOrigin(headLine: string): SessionOrigin | undefined {
+  return parseHeader(headLine.endsWith('\n') ? headLine : headLine + '\n')?.origin
 }
 
 /** Record of a whole log; `size` = bytes of the file that `text` covers.
@@ -200,6 +207,7 @@ export function sigCovers(sig: SigColumns | undefined, cut: number, cap = SIG_CA
 
 /** Timeline node of a record (archived is stamped at response time). */
 export function recNode(rec: RecOk, id: string, bucket: string): SessionNode {
+  const origin = headOrigin(rec.head)
   return {
     id,
     title: rec.title,
@@ -218,6 +226,7 @@ export function recNode(rec: RecOk, id: string, bucket: string): SessionNode {
     // Response-time flag: the record always carries false;
     // stampArchived overwrites it at /list assembly.
     archived: false,
+    ...(origin !== undefined ? { origin } : {}),
   }
 }
 
@@ -251,6 +260,7 @@ export function skeletonOf(headText: string, tailText: string): Skeleton | null 
 /** Node of a skeleton: header lineage only (title, fork marker and handoff
  *  flags are unknown until the log is indexed; the next poll replaces it). */
 export function skeletonNode(sk: Skeleton, id: string, bucket: string): SessionNode {
+  const origin = headOrigin(sk.head)
   return {
     id,
     title: null,
@@ -267,5 +277,6 @@ export function skeletonNode(sk: Skeleton, id: string, bucket: string): SessionN
     handoffUsed: false,
     handoffHits: [],
     archived: false,
+    ...(origin !== undefined ? { origin } : {}),
   }
 }

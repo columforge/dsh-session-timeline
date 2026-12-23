@@ -64,7 +64,7 @@ import type { TurnScan } from './turns.js'
 import { inferForkParents } from './lineage-infer.js'
 import { ZSTD_MAGIC, completeEnd, decodeLog, firstFrameText, lastFrameText } from './logfile.js'
 import {
-  appendSig, buildRec, extendRec, failedRec, headCwd, headerLine, isOk, recNode, sigCovers,
+  appendSig, buildRec, extendRec, failedRec, headCwd, headOrigin, headerLine, isOk, recNode, sigCovers,
   skeletonNode, skeletonOf, unpackSig,
   type Rec, type RecOk, type SigColumns, type Skeleton,
 } from './record.js'
@@ -569,6 +569,9 @@ export function apply(ctx: Context, config: Config): void {
     } else {
       st.wave = null
     }
+    // Side chats never surface anywhere downstream of tableView: listings,
+    // fork inference, native edges, __global__ and /link all read view.nodes.
+    view.nodes = view.nodes.filter((n) => n.origin !== 'side')
     view.nodes.sort((a, b2) => a.lastAt - b2.lastAt)
     return view
   }
@@ -596,11 +599,15 @@ export function apply(ctx: Context, config: Config): void {
    *  ./lineage-infer; same bucket only — lineage never crosses workspaces).
    *  Signatures come from the index; sessions still being built sit out. */
   const resolveForkParents = async (bucket: string, nodes: SessionNode[]): Promise<void> => {
-    if (!nodes.some((n) => n.forkMarkerSeq !== null)) return
+    // Rewind children stay out of the inference entirely: neither child (they
+    // render as edge-less roots) nor candidate parent (their descendants'
+    // forks attribute back to the archived source — intentional, see plan D3).
+    const inferrable = nodes.filter((n) => n.origin !== 'rewind')
+    if (!inferrable.some((n) => n.forkMarkerSeq !== null)) return
     const st = stateOf(bucket)
     await loadSigs(st, bucket)
-    const cut = Math.max(...nodes.map((n) => n.forkMarkerSeq ?? 0))
-    const indexed = nodes.filter((n) => isOk(st.recs.get(n.id)))
+    const cut = Math.max(...inferrable.map((n) => n.forkMarkerSeq ?? 0))
+    const indexed = inferrable.filter((n) => isOk(st.recs.get(n.id)))
     const lacking = indexed.filter((n) => !sigCovers(st.sigs.get(n.id), cut))
     await Promise.all(lacking.map((n) => decodeFullSig(st, bucket, n.id)))
     /** Whole-log signature of an indexed session: the stored columns when they
@@ -612,7 +619,7 @@ export function apply(ctx: Context, config: Config): void {
       const full = st.full.get(id)
       return full !== undefined && isOk(rec) && full.size === rec.size && full.mtimeMs === rec.mtimeMs ? full.sig : null
     }
-    const inferred = inferForkParents(nodes, signatureOf)
+    const inferred = inferForkParents(inferrable, signatureOf)
     for (const n of nodes) {
       const hit = inferred.get(n.id)
       if (hit !== undefined) {
@@ -630,10 +637,12 @@ export function apply(ctx: Context, config: Config): void {
     const byId = new Set(nodes.map((n) => n.id))
     const childCount = new Map<string, number>()
     for (const n of nodes) {
+      if (n.origin === 'rewind') continue // edge-less root: never counts as a successor
       if (n.parent !== null && byId.has(n.parent)) childCount.set(n.parent, (childCount.get(n.parent) ?? 0) + 1)
     }
     const out: NativeEdge[] = []
     for (const n of nodes) {
+      if (n.origin === 'rewind') continue
       if (n.parent === null || !byId.has(n.parent)) continue
       const branch = (childCount.get(n.parent) ?? 0) >= 2 || n.forkMarkerSeq !== null
       out.push({ from: n.parent, to: n.id, kind: branch ? 'branch' : 'handoff' })
@@ -686,7 +695,13 @@ export function apply(ctx: Context, config: Config): void {
       const present = stats.filter((f): f is NonNullable<typeof f> => f !== null)
       /* Count = timeline node criterion (top-level session-* only;
        * subagent child sessions are excluded), aligned with /list sessions.length */
-      const count = present.filter((f) => f.sid.startsWith('session-')).length
+      const st = stateOf(b.name)
+      await loadRecs(st, b.name) // idempotent: bucketCwd below loads again if needed
+      const count = present.filter((f) => {
+        if (!f.sid.startsWith('session-')) return false
+        const rec = st.recs.get(f.sid)
+        return !(isOk(rec) && headOrigin(rec.head) === 'side')
+      }).length
       if (count === 0) continue
       const newest = present.reduce((max, f) => Math.max(max, f.mtimeMs), 0)
       out.push({ bucket: b.name, cwd: await bucketCwd(b.name, present), sessions: count, newest })

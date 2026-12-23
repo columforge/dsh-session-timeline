@@ -1,5 +1,5 @@
 /** Timeline data shapes shared by the host API and the pure modules (no logic). */
-import type { HandoffHit } from './parse.js'
+import type { HandoffHit, SessionOrigin } from './parse.js'
 
 /** Timeline node (top-level session). */
 export interface SessionNode {
@@ -34,6 +34,10 @@ export interface SessionNode {
   archived: boolean
   /** Associated with a scheduled task in ~/.dsh/storages/schedule.json (stamped at /list assembly). */
   scheduled?: boolean
+  /** rc.4 header origin: 'side' chats are filtered from listings, 'rewind' children
+   *  are listed but never render native edges (derived from the stored header
+   *  line at node build; absent = ordinary session). */
+  origin?: SessionOrigin
 }
 
 /** Native edge kind: the child's lineage nature — 'branch' when the child is

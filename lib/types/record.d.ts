@@ -8,7 +8,7 @@
  * times of the last lines (last-activity scan) and the event signature
  * (fork-lineage inference; stored beside the record, see packSig).
  */
-import { type ChunkScan, type EventSignature, type HandoffHit } from './parse.js';
+import { type ChunkScan, type EventSignature, type HandoffHit, type SessionOrigin } from './parse.js';
 import type { SessionNode } from './types.js';
 /** Lines of log tail kept per record (the last-activity scan budget). */
 export declare const TAIL_LINES = 64;
@@ -66,6 +66,10 @@ export declare function failedRec(size: number, mtimeMs: number): RecFail;
 export declare function headCwd(headText: string): string | null;
 /** First line of a text (the session header line). */
 export declare function headerLine(text: string): string;
+/** Derive the session's product classification from the verbatim header line.
+ *  `headerLine` strips the newline that `parseHeader` requires, so re-append
+ *  one; absent/foreign origin values collapse to undefined (= ordinary). */
+export declare function headOrigin(headLine: string): SessionOrigin | undefined;
 /** Record of a whole log; `size` = bytes of the file that `text` covers.
  *  Null text (undecodable) and a missing session header both yield a failed record. */
 export declare function buildRec(text: string | null, size: number, mtimeMs: number): Rec;

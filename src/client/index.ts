@@ -936,7 +936,9 @@ function PanelBody(props: { sessionId?: string; openSession: (id: string) => voi
                         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                       },
                     }, (hasActive ? '● ' : '') + (n.title ?? t('node.untitled'))),
-                    (n.handoffUsed || (n.seeded && n.forkMarkerSeq == null))
+                    n.origin === 'rewind'
+                      ? h(P.Tag, { tone: 'neutral' }, t('node.tag.rewind'))
+                      : (n.handoffUsed || (n.seeded && n.forkMarkerSeq == null))
                       ? h(P.Tag, { tone: 'info' }, 'handoff')
                       : n.forkMarkerSeq != null
                         ? h(P.Tag, { tone: 'neutral' }, 'fork')
