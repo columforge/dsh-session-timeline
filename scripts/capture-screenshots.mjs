@@ -53,6 +53,7 @@ function findSystemBrowser() {
 
 function loadPlaywright(checkout) {
   const req = createRequire(import.meta.url)
+  const pwBase = join(homedir(), '.local', 'share', 'pw', 'package.json')
   for (const pkg of ['playwright-core', 'playwright']) {
     for (const base of [ROOT, checkout]) {
       try {
@@ -61,6 +62,9 @@ function loadPlaywright(checkout) {
       } catch { /* try next */ }
     }
     try { return req(pkg) } catch { /* fall through */ }
+    if (existsSync(pwBase)) {
+      try { return createRequire(pwBase)(pkg) } catch { /* fall through */ }
+    }
   }
   throw new Error(
     'Playwright not found. Run once: mkdir -p ~/.local/share/pw && npm --prefix ~/.local/share/pw install playwright-core',
