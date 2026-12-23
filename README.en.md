@@ -51,8 +51,7 @@ Once a workspace accumulates sessions, a flat sidebar list cannot answer questio
 | Turn-to-successor bridge | Hover or click a turn button to highlight linked successors and edges in the DAG; click an outgoing edge to focus its triggering turn (exact for forks & 1:1 handoffs, set highlight for ambiguous pairs) |
 | Detail pane & Locate | Collapsible `MarkdownText` dialog reader with live `turnOutline` updates; **Locate** switches to the session and pages history via official `loadThrough` to the selected turn |
 | Workspace switch & filter | Switch to a specific workspace or **All workspaces** (each workspace gets a unique non-colliding color shared across the 3px accent bar, filter dots, and stacked heatmap bars); tab title shares the `/list` snapshot cache |
-| Archived & scheduled marks | Archived sessions (including all-archived chains and DAG nodes) render with crisp dashed frames; scheduled task sessions display DSH's native outline clock icon before the title |
-| Gravity Pool (toy) | Rainbow header button melts visible session bars into 2D shaded spheres that tumble under gravity; multi-session chains shatter and fuse inside translucent glass orbs at the bottom; click again to rewind cleanly into place |
+| Archived, scheduled & rewind marks | Archived sessions (including all-archived chains and DAG nodes) render with crisp dashed frames; scheduled task sessions display DSH's native outline clock icon before the title; rewound (`origin:'rewind'`) child sessions carry a "rewind" tag |
 | Keyboard & accessibility | Panel-scoped `↑`/`↓`, `Enter` to drill in, `Esc` to return with exact scroll & focus restoration; WCAG 2.1 contrast tokens and reduced-motion/transparency compliance |
 | UI language | Follows DSH's configured language live (中文 / English / 日本語 / Español / Français / Deutsch / Русский / Português) |
 
@@ -119,10 +118,11 @@ Then enter this directory as the local path under **Add plugin**.
 ### Lineage rules
 
 - **Scope**: top-level sessions only (`session-` prefix; subagent sessions are excluded).
+  Since DSH rc.4, side-chat sessions (header `origin:'side'`) are excluded too — they are managed from the source session's side-chat panel.
 - **Connected clustering**: native edges (handoff / fork) and manual links are merged into undirected connected components — components with ≥2 nodes render as chain cards, singletons as compact rows. Branch detection and `⑂` badges are computed over the merged graph.
-- **Edge class (since 0.1.1)**: an edge to a fork child (carrying its own `inherited:true` end-seed marker) always renders as a **branch** (solid purple), even as an only child; solid blue is reserved for non-fork handoff chains.
+- **Edge class (since 0.1.1)**: an edge to a fork child (carrying its own `inherited:true` end-seed marker) always renders as a **branch** (solid purple), even as an only child; solid blue is reserved for non-fork handoff chains. Rewound children (`origin:'rewind'`, replacing their archived source) take no part in native edges: they render as edge-less roots and never count toward the parent's fan-out.
 - **Native fork lineage inference**: since DSH v0.2.2-alpha.2 ordinary forks no longer write `parentSession`; the plugin recovers lineage from the child's last `session/end-seed` (`inherited:true`) prefix length via `(type,seq,time)` prefix-signature matching within the same workspace (earliest log `createdAt` tie-break). No match means no edge — nothing is invented.
-- **Mutually exclusive tags**: the `handoff` tag appears only when a session actually invoked the handoff skill or started from a non-fork handoff seed; fork children never receive the handoff tag even when `isSeeded:true`.
+- **Mutually exclusive tags**: the `handoff` tag appears only when a session actually invoked the handoff skill or started from a non-fork handoff seed; fork children never receive the handoff tag even when `isSeeded:true`; rewound children take precedence with the "rewind" tag.
 - **Manual links**: press and drag any session card onto another in either the Macro Feed or Micro Subgraph (with a floating ghost card, chronologically directional dashed orange arrow, smooth spring-back on cancel, and spring-loaded in-place expansion of multi-session chain cards). Existing manual links appear in orange in the Micro View's lineage row with an inline `✕` button to unlink immediately.
 
 ## How it works
@@ -163,17 +163,18 @@ Measured on one machine (2026-11-25): 23 workspaces, 2,005 session logs, 662 MB 
 
 ## DSH version support
 
-Installation constraints: `package.json` declares `engines.dsh = ">=0.1.3-alpha.1 <2.0.0"` plus peerDependencies (`@deepseek-ai/dsh-host-webserver` / `@deepseek-ai/dsh-client-ui-slots` `>=0.0.1-rc <2`, `cordis` `>=4.0.0-rc <5`).
+Installation constraints: `package.json` declares `engines.dsh = ">=0.1.3-alpha.1 <2.0.0"` plus peerDependencies (`@deepseek-ai/dsh-host-webserver` / `@deepseek-ai/dsh-client-ui-slots` `>=0.0.1-rc <2`, `@deepseek-ai/cordis` `>=4.0.0-rc <5`, `@deepseek-ai/schemastery` `^3.18.0`; since DSH ≥ v0.3.0-rc these dependencies ship under the `@deepseek-ai/` scope).
 
 | DSH version | session-timeline version | Fork lineage detection |
 |---|---|---|
+| `≥ v0.3.0-rc.4` | **`≥ 0.2.2`** | scoped peers (`@deepseek-ai/cordis`・`@deepseek-ai/schemastery`) + five-row client inject + origin awareness (side chats excluded, rewind marks); verified on rc.4 throughout this repository's development |
 | `≥ v0.2.3-alpha.2` | **`≥ 0.1.1`** | inference only; `≥ 0.1.1` is required for fork edges to render as **branches** (solid purple) with mutually exclusive fork/handoff tags. Storage format verified unchanged (`session.v4.jsonl.zstd`) |
-| `≥ v0.2.2-alpha.2` (incl. current master) | **`≥ 0.0.32`** | inference only — upstream b096659245 stopped writing `parentSession` for ordinary forks. **Plugin ≤ 0.0.31 shows no fork lineage in this range**; upgrading restores it without data migration |
+| `≥ v0.2.2-alpha.2` | **`≥ 0.0.32`** | inference only — upstream b096659245 stopped writing `parentSession` for ordinary forks. **Plugin ≤ 0.0.31 shows no fork lineage in this range**; upgrading restores it without data migration |
 | `v0.1.7-alpha.1` ≤ X `< v0.2.2-alpha.2` | `≥ 0.0.18` | both paths in parallel: header `parentSession` + inherited-prefix inference (0.0.32+) |
 | `v0.1.3-alpha.1` ≤ X `< v0.1.7-alpha.1` | `≥ 0.0.18` | header `parentSession` path only |
 | `< v0.1.3-alpha.1` | — (unsupported) | ❌ unsupported: pre-v4 formats without `session.v4.jsonl.zstd` |
 
-- **Upgrade rule**: when DSH moves to `≥ v0.2.3-alpha.2`, upgrade the plugin to `≥ 0.1.1`; within `≥ v0.2.2-alpha.2` use `≥ 0.0.32`; across all other supported ranges the plugin is backward compatible.
+- **Upgrade rule**: when DSH moves to `≥ v0.3.0-rc.4`, upgrade the plugin to `≥ 0.2.2`; when DSH moves to `≥ v0.2.3-alpha.2`, upgrade the plugin to `≥ 0.1.1`; within `≥ v0.2.2-alpha.2` use `≥ 0.0.32`; across all other supported ranges the plugin is backward compatible.
 
 ## Data and privacy
 
@@ -190,9 +191,9 @@ Route prefix `/session-timeline/api`:
 | Endpoint | Description |
 |---|---|
 | `GET /workspaces` | Workspace list `{ ok, workspaces: [{bucket, cwd, sessions, newest}] }` |
-| `GET /list?workspace=<bucket\|__global__>&session=<id>` | Nodes (+ `archived` flag) + native edges + manual links; returns skeletons with `partial: true, build: { done, total }` while building |
+| `GET /list?workspace=<bucket\|__global__>&session=<id>` | Nodes (+ `archived` flag; an `origin` field appears for `rewind` (or `session-`-prefixed `subagent`) sessions; side chats never appear in the node list) + native edges + manual links; returns skeletons with `partial: true, build: { done, total }` while building |
 | `GET /turns?session=<id>&workspace=<bucket>&turn=N` | Turn details (non-empty sessions include `turnSeqs` for deterministic fork-turn mapping; `&turn=N` fetches a single turn on demand) |
-| `POST /link` `{workspace?, session?, from, to}` | Create a manual link (direction normalized by creation time, idempotent); `workspace=__global__` resolves each endpoint back to its own bucket and rejects cross-workspace pairs (`crossWorkspace`) |
+| `POST /link` `{workspace?, session?, from, to}` | Create a manual link (direction normalized by creation time, idempotent); `workspace=__global__` resolves each endpoint back to its own bucket and rejects cross-workspace pairs (`crossWorkspace`); a side-chat endpoint is rejected with `notTopLevel` |
 | `POST /unlink` `{workspace?, session?, from, to}` | Remove a manual link (matched both ways); `workspace=__global__` resolves the bucket from endpoints |
 
 Error responses carry `{ ok: false, error, code, params? }`: `error` keeps the Chinese fallback text while `code` is a stable machine id translated client-side. `/turns` entries include `userClipped` / `assistantClipped` / `assistantReasoning` flags rendered in the active language.
@@ -217,9 +218,11 @@ The build borrows `tsc`/`tsdown` from a DSH source checkout: `export DSH_CHECKOU
 | `src/geometry/subgraph.ts` | pure: compact layered DAG layout, Bezier paths, ±3-hop focus windowing, and turn-to-successor bridge |
 | `src/geometry/virtual.ts` | pure: variable-height virtual scroll slicing, date offset lookup, and workspace accents |
 | `src/geometry/tokens.ts` · `src/geometry/lineage.ts` | pure: WCAG 2.1 light/dark semantic tokens and merged-lineage degree/branch semantics |
-| `src/client/index.ts` · `src/client/micro-view.ts` · `src/client/drag-link.ts` · `src/client/gravity-pool.ts` | UI: Macro Feed, daily heatmap scrubber, Micro Subgraph DAG, drag-to-link overlay, Gravity Pool toy, and dialog reader |
+| `src/client/index.ts` · `src/client/micro-view.ts` · `src/client/drag-link.ts` | UI: Macro Feed, daily heatmap scrubber, Micro Subgraph DAG, drag-to-link overlay, and dialog reader |
 | `src/client/shared.ts` · `src/client/styles.ts` · `src/client/locales.ts` | UI foundations: shared helpers, scoped styles, and 8-language dictionaries |
 | `test/*.test.mjs` | unit tests (`node:test`, importing the built `lib/`) |
+
+> `src/client/gravity-pool.ts` and the `toy.*` dictionary keys are the retained implementation of a hidden easter egg (v0.2.1); nothing wires them into the UI today.
 
 Quality gates (ub-mode targeted CRAP < 10 + duplication < 0.82): `bash scripts/gate.sh` — scope, tool install, and baseline are in [docs/gates.md](docs/gates.md).
 

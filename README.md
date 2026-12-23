@@ -51,8 +51,7 @@
 | 轮次⇄后继双向桥接 | 悬停/点击轮次条高亮子图中对应的后继节点与边，点击出边跳回触发轮次；仅对可确定映射建立精确连线，多对多场景高亮候选集 |
 | 详情区与对话定位 | 折叠式 `MarkdownText` 对话阅读器、实时 `turnOutline` 轮次同步；「定位」切到对应会话并借官方 `loadThrough` 滚动到该轮 |
 | 工作区切换与筛选 | 顶部下拉切换单工作区或「所有工作区」（每个工作区分配独立无碰撞颜色，左侧 3px 色条、筛选器色点与顶部热力图分段柱条同色联动）；页签标题共享 `/list` 缓存，消除重复轮询 |
-| 归档与定时任务标注 | 归档会话（含全归档血缘链与子图节点）统一以清晰虚线框弱化显示；定时任务会话在标题前标注与 DSH 原生一致的时钟图标 |
-| 引力球池（彩蛋） | 顶部彩虹炫彩按钮一键将可见会话条融化为带体积阴影的 2D 球体并受重力堆积；多会话链解体下落并在底部聚合成半透明玻璃球包裹的多颗彩色小球；再按一次倒放归位 |
+| 归档、定时任务与回退标注 | 归档会话（含全归档血缘链与子图节点）统一以清晰虚线框弱化显示；定时任务会话在标题前标注与 DSH 原生一致的时钟图标；回退（rewind）子会话带「回退」标签 |
 | 键盘与无障碍 | 面板内 `↑`/`↓` 移动、`Enter` 进入子图、`Esc` 返回并恢复精确滚动与焦点；符合 WCAG 2.1 对比度与减动画偏好 |
 | 界面语言 | 跟随 DSH 语言设置（中文 / English / 日本語 / Español / Français / Deutsch / Русский / Português）即时切换 |
 
@@ -119,10 +118,11 @@ npm run build        # 需 DSH_CHECKOUT 指向 DSH 源码 checkout（见「开�
 ### 血缘规则
 
 - **节点范围**：仅包含工作区的顶层会话（`session-` 前缀；subagent 子会话不入线）。
+  DSH rc.4 起侧聊会话（header `origin:'side'`）同样不入线——它们由源会话的侧聊面板管理。
 - **连通聚簇**：原生边（handoff / fork）与手工衔接合并为无向连通分量——节点数 ≥ 2 聚合为血缘链卡片，单节点渲染为紧凑单行；分支判定与 `⑂` 徽章均基于合并后的血缘图计算。
-- **边类别判定（0.1.1 起）**：fork 子代（自带 `inherited:true` end-seed 标记）的入边一律为**分支**（紫实线），即使父会话只有这一个后继；蓝实线仅保留给非 fork 的 handoff 链。
+- **边类别判定（0.1.1 起）**：fork 子代（自带 `inherited:true` end-seed 标记）的入边一律为**分支**（紫实线），即使父会话只有这一个后继；蓝实线仅保留给非 fork 的 handoff 链。回退子会话（`origin:'rewind'`，替代已归档源会话）不参与原生边：自身为无边根节点，也不计入父会话扇出。
 - **原生 fork 血缘推断**：DSH v0.2.2-alpha.2 起普通 fork 不再写 `parentSession`，插件通过子代日志末位 `session/end-seed`（`inherited:true`）标记的继承前缀长度，在同工作区顶层会话间做 `(type,seq,time)` 前缀签名匹配，命中多条时取日志 `createdAt` 最早者；匹配不到不出边、不臆造。
-- **标签互斥**：「handoff」标签仅在会话实际调用过 handoff skill 或以非 fork 种子开场时显示；fork 子代即使 `isSeeded:true` 也不打 handoff 标签。
+- **标签互斥**：「handoff」标签仅在会话实际调用过 handoff skill 或以非 fork 种子开场时显示；fork 子代即使 `isSeeded:true` 也不打 handoff 标签；回退子会话优先显示「回退」标签。
 - **手工衔接管理**：支持在宏观信息流与微观子图中**按住拖拽**直接关联（含悬浮跟手卡片、方向自适应橙色虚线箭头、未命中平滑回弹，以及拖入多会话链卡片悬停原地展开成员节点）；已存在的手工衔接在微观视图的血缘行中以橙色显示，并提供行内 `✕` 按钮随时断开。
 
 ## 工作原理
@@ -163,17 +163,18 @@ GET /session-timeline/api/list  ->  右侧边栏「会话时间线」
 
 ## DSH 版本支持
 
-安装约束：`package.json` 声明 `engines.dsh = ">=0.1.3-alpha.1 <2.0.0"` 与 peerDependencies（`@deepseek-ai/dsh-host-webserver` / `@deepseek-ai/dsh-client-ui-slots` `>=0.0.1-rc <2`、`cordis` `>=4.0.0-rc <5`）。DSH 版本与 **session-timeline 版本**的对应关系按下表：
+安装约束：`package.json` 声明 `engines.dsh = ">=0.1.3-alpha.1 <2.0.0"` 与 peerDependencies（`@deepseek-ai/dsh-host-webserver` / `@deepseek-ai/dsh-client-ui-slots` `>=0.0.1-rc <2`、`@deepseek-ai/cordis` `>=4.0.0-rc <5`、`@deepseek-ai/schemastery` `^3.18.0`；DSH ≥ v0.3.0-rc 起依赖以 `@deepseek-ai/` 作用域分发）。DSH 版本与 **session-timeline 版本**的对应关系按下表：
 
 | DSH 版本 | 对应 session-timeline 版本 | fork 血缘识别 |
 |---|---|---|
+| `≥ v0.3.0-rc.4` | **`≥ 0.2.2`** | scoped peers（`@deepseek-ai/cordis`・`@deepseek-ai/schemastery`）+ client inject 五行 + origin 识别（侧聊不入线、回退标记）；已在本仓库开发全程于 rc.4 实证 |
 | `≥ v0.2.3-alpha.2` | **`≥ 0.1.1`** | 仅推断路径；须 `≥ 0.1.1` 才能把 fork 边正确显形为**分支**（紫实线）且 fork/handoff 标签互斥。已验证存储格式不变（仍 `session.v4.jsonl.zstd`） |
-| `≥ v0.2.2-alpha.2`（含当前 master） | **`≥ 0.0.32`** | 仅推断路径——上游 b096659245 起普通 fork 不再写 `parentSession`。**插件 ≤ 0.0.31 在此区间 fork 不显示血缘**，升级插件即恢复 |
+| `≥ v0.2.2-alpha.2` | **`≥ 0.0.32`** | 仅推断路径——上游 b096659245 起普通 fork 不再写 `parentSession`。**插件 ≤ 0.0.31 在此区间 fork 不显示血缘**，升级插件即恢复 |
 | `v0.1.7-alpha.1` ≤ X `< v0.2.2-alpha.2` | `≥ 0.0.18` | 双路径并行：header `parentSession` + 继承前缀推断（0.0.32+） |
 | `v0.1.3-alpha.1` ≤ X `< v0.1.7-alpha.1` | `≥ 0.0.18` | 仅 header `parentSession` 路径 |
 | `< v0.1.3-alpha.1` | —（不可用） | ❌ 不支持：无 `session.v4.jsonl.zstd` |
 
-- **升级口径**：DSH 升至 `≥ v0.2.3-alpha.2` 时，插件须同步升至 `≥ 0.1.1`；DSH 在 `≥ v0.2.2-alpha.2` 区间须 `≥ 0.0.32`；其余区间插件向下兼容。
+- **升级口径**：DSH 升至 `≥ v0.3.0-rc.4` 时，插件须同步升至 `≥ 0.2.2`；DSH 升至 `≥ v0.2.3-alpha.2` 时，插件须同步升至 `≥ 0.1.1`；DSH 在 `≥ v0.2.2-alpha.2` 区间须 `≥ 0.0.32`；其余区间插件向下兼容。
 
 ## 数据与隐私
 
@@ -190,9 +191,9 @@ GET /session-timeline/api/list  ->  右侧边栏「会话时间线」
 | 端点 | 说明 |
 |---|---|
 | `GET /workspaces` | 工作区清单 `{ ok, workspaces: [{bucket, cwd, sessions, newest}] }` |
-| `GET /list?workspace=<桶\|__global__>&session=<id>` | 节点（含 `archived` 标记）+ 原生边 + 手工衔接清单；索引构建中先返回骨架并附带 `partial: true, build: { done, total }` |
+| `GET /list?workspace=<桶\|__global__>&session=<id>` | 节点（含 `archived` 标记；`origin` 字段在 `rewind` 或带 `session-` 前缀的 `subagent` 时出现，侧聊会话不出现在节点表）+ 原生边 + 手工衔接清单；索引构建中先返回骨架并附带 `partial: true, build: { done, total }` |
 | `GET /turns?session=<id>&workspace=<桶>&turn=N` | 轮次明细（非空会话同时返回 `turnSeqs` 用于精确 fork 轮次映射；`&turn=N` 按需取单轮） |
-| `POST /link` `{workspace?, session?, from, to}` | 建立手工衔接（按创建时间归一定向，幂等）；`workspace=__global__` 时按端点解析回各自工作区，跨工作区报 `crossWorkspace` |
+| `POST /link` `{workspace?, session?, from, to}` | 建立手工衔接（按创建时间归一定向，幂等）；`workspace=__global__` 时按端点解析回各自工作区，跨工作区报 `crossWorkspace`；端点为侧聊会话报 `notTopLevel` |
 | `POST /unlink` `{workspace?, session?, from, to}` | 删除手工衔接（双向匹配）；`workspace=__global__` 时按端点解析回所属工作区 |
 
 错误响应统一带 `{ ok: false, error, code, params? }`：`error` 保留中文原文，`code` 为稳定机器码，前端按当前语言翻译。`/turns` 的轮次对象附带 `userClipped` / `assistantClipped` / `assistantReasoning` 标志位，由前端按语言渲染。
@@ -217,9 +218,11 @@ npm test         # pretest 自动 build，再跑全部单测
 | `src/geometry/subgraph.ts` | 纯函数：局部 DAG 分层布局、贝塞尔边路径、±3 跳窗口裁剪与轮次⇄后继桥接 |
 | `src/geometry/virtual.ts` | 纯函数：可变高度虚拟滚动切片、日期偏移定位与工作区确定性配色 |
 | `src/geometry/tokens.ts` · `src/geometry/lineage.ts` | 纯函数：WCAG 2.1 明暗语义色板与合并血缘度数/分支语义 |
-| `src/client/index.ts` · `src/client/micro-view.ts` · `src/client/drag-link.ts` · `src/client/gravity-pool.ts` | UI：宏观信息流、热力图时间轴、微观子图视图、拖拽手工衔接、引力球池彩蛋与对话阅读 |
+| `src/client/index.ts` · `src/client/micro-view.ts` · `src/client/drag-link.ts` | UI：宏观信息流、热力图时间轴、微观子图视图、拖拽手工衔接与对话阅读 |
 | `src/client/shared.ts` · `src/client/styles.ts` · `src/client/locales.ts` | UI 基础设施：共享常量/定位工具、作用域样式与 8 语种词典 |
 | `test/*.test.mjs` | 单测（`node:test`，导入 `lib/` 构建产物） |
+
+> `src/client/gravity-pool.ts` 与 `toy.*` 词典键为已隐藏彩蛋（v0.2.1）的保留实现，当前未接入任何 UI 入口。
 
 质量门禁（ub-mode 定向 CRAP < 10 + 重复度 < 0.82）：`bash scripts/gate.sh`——范围、工具安装与基线见 [docs/gates.md](docs/gates.md)。
 
