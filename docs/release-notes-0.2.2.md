@@ -1,6 +1,6 @@
 # v0.2.2 Release 文案草案（GitHub Release 用，发布时粘贴；本文件不随 tag/Release 自动化）
 
-> 发布后回填：`npm view @columforge/session-timeline time --json` 取 0.2.2 实际发布时刻，更新 `market-index.json` 的 `publishTimestamp` 并随文档 commit 提交。
+> 已发布：npm 0.2.2 = 2026-12-23T13:23:02.323Z（market-index publishTimestamp 已回填 1798032182；tag v0.2.2 → 0b239c1）。
 
 标题：`v0.2.2 — rc.4 适配：侧聊不入线 + 回退标记 + scoped 依赖`
 
@@ -25,7 +25,7 @@
 
 ### Artifact
 - `columforge-session-timeline-0.2.2.tgz`（发布时实算）
-- sha256 `<发布时实算回填>`
+- sha256 `e2626c63948f9704a489e448a9ad9290743b3047`（npm dist-shasum）
 
 ### 安装
 - npm（主渠道）：
