@@ -2,11 +2,14 @@
  * 路由级新旧差分守卫（真实会话库；ST_DIFF=1 才跑）——加载策略改造的验收门槛。
  *
  * 旧实现 = `git archive <ST_OLD_REV|HEAD> lib`（或 ST_OLD_LIB 目录）；新实现 = 工作树 lib。
- * 逐条路由比较稳定响应（不再带 partial）是否逐字节相等：
+ * 逐条路由比较稳定响应（不再带 partial）是否逐字节相等（默认 old=HEAD lib，
+ * 与工作树 lib 构成「已提交 vs 重建」差分；改码后先构建 lib 再跑本测试）：
  *   /list?workspace=<每个工作区>、__global__、/list?session=<id>、/workspaces
  * 三种情形：A worker 线程（冷启动 → 轮询到稳定）；B 内联构建（workers: 0）；
  *           C 主机重启后（在 A 落盘的索引上起全新实例）。
  * 会话库是活的（别的会话还在追加）：只在比对前后会话文件 size+mtime 一致的那一轮下结论，最多 6 轮。
+ * 注意：old 锚点须 ≥ 1c419dd（/list 节点才有 scheduled 字段）才能字节相等；
+ * 更早的 ST_OLD_REV 会因该字段缺失而报差分，属预期而非回归。
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -115,8 +118,6 @@ test('路由差分：真实会话库上新旧实现的 /list、/workspaces 逐�
     oldLib = join(old, 'lib')
     symlinkSync(join(ROOT, 'node_modules'), join(old, 'node_modules'), 'dir')
   }
-  assert.equal(existsSync(join(oldLib, 'worker.js')), false, 'the old implementation already contains the new loader: point ST_OLD_REV at the commit before the change')
-
   // storage dirs in tmp with the real manual-link docs (the session store itself is only read)
   const linkDocs = join(home, 'session-timeline')
   const storage = (name) => {
@@ -145,13 +146,15 @@ test('路由差分：真实会话库上新旧实现的 /list、/workspaces 逐�
   let unstable = 0
   for (const route of routes) {
     const out = await stableRound(sessions, async () => {
-      const o = await call(oldI.handler, route)
+      // old 也 settled：old 锚点含 loader（c3e62e6+）后首响应同样是 partial，
+      // 比较口径必须是两侧的稳定响应（头注语义）。
+      const o = await settled(oldI.handler, route)
       const a = await settled(newI.handler, route)
       const b = await settled(inlineI.handler, route)
       return { o, a, b }
     })
     if (out === null) { unstable += 1; continue }
-    timings.push([route.slice((API + '/list?workspace=').length), Math.round(out.o.ms), Math.round(out.a.firstMs), Math.round(out.a.totalMs)])
+    timings.push([route.slice((API + '/list?workspace=').length), Math.round(out.o.totalMs), Math.round(out.a.firstMs), Math.round(out.a.totalMs)])
     for (const [name, r] of [['worker', out.a], ['inline', out.b]]) {
       if (r.text !== out.o.text) failures.push(route + ' [' + name + ']: ' + firstDiff(out.o.text, r.text))
     }
@@ -163,7 +166,7 @@ test('路由差分：真实会话库上新旧实现的 /list、/workspaces 逐�
   for (const route of routes) {
     const first = await call(restartI.handler, route)
     restartMs.push(first.ms)
-    const out = await stableRound(sessions, async () => ({ o: await call(oldI.handler, route), c: await settled(restartI.handler, route) }))
+    const out = await stableRound(sessions, async () => ({ o: await settled(oldI.handler, route), c: await settled(restartI.handler, route) }))
     if (out === null) { unstable += 1; continue }
     if (out.c.text !== out.o.text) failures.push(route + ' [restart]: ' + firstDiff(out.o.text, out.c.text))
   }
