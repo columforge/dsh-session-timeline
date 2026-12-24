@@ -25,7 +25,8 @@
 
 ### Artifact
 - `columforge-session-timeline-0.2.2.tgz`（发布时实算）
-- sha256 `e2626c63948f9704a489e448a9ad9290743b3047`（npm dist-shasum）
+- sha256 `25d7c0a1b48c92c18cfb32a310ef6f1b936787b955961bc5df0ff60107f5921c`
+- npm dist-shasum（sha1）`e2626c63948f9704a489e448a9ad9290743b3047`——与随 Release 附带的 `columforge-session-timeline-0.2.2.tgz` 字节一致
 
 ### 安装
 - npm（主渠道）：
